@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { moderationModel } from "@/lib/gemini";
+import { generateSiteText } from "@/lib/openai";
 import { parseModerationResponse } from "@/prompts/moderation";
 
 export const runtime = "nodejs";
@@ -61,8 +61,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const prompt = buildFieldModerationPrompt(body.field, body.text);
-    const result = await moderationModel.generateContent(prompt);
-    const moderation = parseModerationResponse(result.response.text());
+    const moderation = parseModerationResponse(await generateSiteText(prompt, "json"));
 
     return NextResponse.json(moderation);
   } catch (error: unknown) {

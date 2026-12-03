@@ -11,10 +11,10 @@
  *   - 完全な自己完結型HTML（<!DOCTYPE html>から</html>まで）
  *   - JavaScriptは最小限（Lucide初期化のみ）
  *
- * 使用モデル: geminiModel（temperature: 0.7）
+ * 使用モデル: GPT-6.2 Sol
  */
 
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 // ---------------------------------------------------------------------------
 // カラーテーマ定義（拡張版）
@@ -620,8 +620,8 @@ tailwind.config に以下を設定すること:
 - アイコンはSTEP2で指定した業種の推奨アイコンリストから選ぶ
 - 1つのカードに2個以上のアイコンを配置しないこと
 
-### 画像は一切使わない（最重要）
-このサービスは画像なしで洗練されたデザインを実現する方針です。以下を厳守:
+### イメージ画像の配置
+本文には外部画像を追加せず、ヒーローにイメージ画像用の空要素を置く。以下を厳守:
 - <img> タグは一切使用禁止（ヒーロー・本文・装飾すべて）
 - Unsplash, Pexels, その他外部画像URL完全禁止
 - base64エンコード画像の埋め込み禁止
@@ -639,7 +639,7 @@ tailwind.config に以下を設定すること:
 - 細い装飾線・装飾フレーム（rounded-full, 細いborder, 数字/記号の装飾）
 - mix-blend-mode: overlay, screen などで深みを出す
 
-ヒーローセクションの推奨構造（画像なしで圧倒的な存在感）:
+ヒーローセクションの推奨構造（画像がなくても成立する構成）:
 1. 背景: 複層グラデーション（linear-gradient で基調色、radial-gradient で光の滲み2〜3箇所）
 2. 装飾: 業種英字超大型テキスト（背面、opacity 0.04〜0.06）+ 細いグリッドまたはドットパターン（opacity 0.1以下）
 3. 中央コンテンツ: 英字サブラベル → 日本語キャッチコピー（font-display, 超大型） → 短い説明文 → CTAボタン
@@ -676,7 +676,7 @@ ${theme.heroStyle}
 - ラベル（${f.label}）: 英字ラベル（"ABOUT" 等）に使用。font-weight: 500〜600、tracking-[0.2em]〜tracking-[0.3em]、text-xs〜text-sm、uppercase、アクセント色。
 - 本文（${f.body}）: 日本語本文に使用。font-weight: 300〜400の細めが洗練された印象。leading-relaxed〜leading-loose で余裕のある行間。
 
-### ヒーローセクション（サイトの顔・画像なしで作る）
+### ヒーローセクション（サイトの顔）
 - 業種別のmin-height指定（STEP2のルールを優先）
 - 背景は**画像を使わず**、以下をすべて組み合わせて奥行きと存在感を出す:
   * 複層CSSグラデーション: 基調となるlinear-gradient(135deg, heroBg系の濃淡)
@@ -823,7 +823,7 @@ ${theme.heroStyle}
 - ヒーローや見出しの英字超大型装飾テキスト（clamp や text-[〇vw]）は、はみ出しても body の overflow-x:hidden で切り、**横スクロールを発生させない**。装飾は position:absolute + overflow:hidden の親でクリップする。
 - 固定ヘッダー内のサイト名 + CTA も、狭い画面で重ならない・はみ出さないように（サイト名は truncate 可、CTA は小さめ）。
 - 表・長いURL・メールアドレスは overflow-wrap:break-word で折り返す。
-- 画像は使わないが、iframe（地図）は width:100% + 親 max-w-full で画面幅に収める。
+- 画像の有無にかかわらず、iframe（地図）は width:100% + 親 max-w-full で画面幅に収める。
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 【SEO・構造化データ（head内に必ず含めること）】

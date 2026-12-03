@@ -2,12 +2,12 @@
  * プロンプトA: コンテンツモデレーション
  *
  * 公序良俗・法令に反するコンテンツを検出する。
- * Gemini に JSON 形式（isSafe / reason）で返答させる。
+ * OpenAI に JSON 形式（isSafe / reason）で返答させる。
  *
  * 使用モデル: moderationModel（低temperature, responseMimeType: application/json）
  */
 
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 // ---------------------------------------------------------------------------
 // プロンプト生成関数
@@ -17,7 +17,7 @@ import type { SiteFormData } from "@/lib/gemini";
  * モデレーションプロンプトを生成する
  *
  * @param formData - ユーザーが入力したサイト情報
- * @returns Gemini に送信するプロンプト文字列
+ * @returns OpenAI に送信するプロンプト文字列
  */
 export function buildModerationPrompt(formData: SiteFormData): string {
   return `
@@ -77,9 +77,9 @@ export interface ModerationResponse {
 }
 
 /**
- * Gemini のレスポンスをパースしてモデレーション結果を返す
+ * OpenAI のレスポンスをパースしてモデレーション結果を返す
  *
- * @param rawResponse - Gemini が返したJSON文字列
+ * @param rawResponse - OpenAI が返したJSON文字列
  * @returns パース済みのモデレーション結果
  * @throws パースに失敗した場合
  */

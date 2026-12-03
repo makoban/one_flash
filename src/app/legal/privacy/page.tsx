@@ -18,7 +18,7 @@ export default function PrivacyPage() {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <h1 className="text-2xl sm:text-3xl font-bold mb-2">プライバシーポリシー</h1>
-        <p className="text-sm text-slate-500 mb-10">最終更新日: 2026年2月20日</p>
+        <p className="text-sm text-slate-500 mb-10">最終更新日: 2026年12月4日</p>
 
         <div className="space-y-8 text-sm text-slate-400 leading-relaxed">
           <section>
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
               <li>Google Analytics（アクセス解析）</li>
               <li>Google Ads（広告配信・効果測定）</li>
               <li>Cloudflare（ホスティング・CDN）</li>
-              <li>Google Gemini API（AI生成処理）</li>
+              <li>OpenAI API（AI生成処理）</li>
             </ul>
           </section>
 

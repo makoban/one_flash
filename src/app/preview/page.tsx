@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import PreviewFrame from "@/components/PreviewFrame";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 const SAMPLE_FORM_DATA: SiteFormData = {
   siteName: "山田太郎 整体院",

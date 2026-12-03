@@ -4,7 +4,7 @@
  * ユーザーの入力テキストから、静的HTML（Tailwind + Lucide Icons）では
  * 実現不可能な要求を検出し、警告メッセージを返す。
  *
- * 使用モデル: moderationModel（低temperature, responseMimeType: application/json）
+ * 使用モデル: GPT-6.2 Sol（JSON形式）
  */
 
 // ---------------------------------------------------------------------------
@@ -15,9 +15,9 @@
  * 実行可能性チェックプロンプトを生成する
  *
  * @param userText - ユーザーが入力したテキスト（説明文 or 修正指示）
- * @returns Gemini に送信するプロンプト文字列
+ * @returns OpenAI に送信するプロンプト文字列
  */
-export function buildFeasibilityPrompt(userText: string): string {
+export function buildFeasibilityPrompt(userText: string, canGenerateCover = false): string {
   return `
 あなたはWebサービスの技術審査担当です。
 ユーザーが入力したテキストを分析し、「静的な1ページHTML」では実現不可能な要求が含まれているかチェックしてください。
@@ -37,12 +37,13 @@ ${userText}
 - Lucideアイコンの表示
 - レスポンシブデザイン
 - アクセス情報・営業時間の表示
+${canGenerateCover ? "- ヒーローに掲載するAIイメージ画像1枚の生成と配置" : "- 公開済みサイトに入っているイメージ画像を保ったレイアウト修正"}
 
 ## 実現不可能な要求の例
 
 以下のカテゴリに該当する要求を検出してください:
 
-1. **画像関連**: 「写真を入れたい」「画像を生成して」「ロゴを作って」「イラストを追加」「バナー画像」等
+1. **画像関連**: ${canGenerateCover ? "実店舗や実商品の写真を用意する、顧客の画像をアップロードする、ロゴや複数の個別画像を作る" : "写真の差し替え、新しい画像・ロゴ・バナーを生成する"}
 2. **予約・フォーム系**: 「予約システム」「予約フォーム」「問い合わせフォーム（送信機能付き）」「申込フォーム」「カレンダー予約」等
 3. **EC・決済系**: 「ショッピングカート」「商品購入」「オンライン決済」「ECサイト」等
 4. **ログイン・会員系**: 「ログイン機能」「会員登録」「マイページ」「パスワード」等
@@ -66,7 +67,7 @@ ${userText}
 {
   "canProceed": true,
   "warnings": [
-    "画像の挿入には対応していません。アイコンやCSSデザインで代替します",
+    "ロゴの個別制作には対応していません。屋号を文字で表示します",
     "予約システムは対応外です。予約サイトURLや電話で案内します"
   ]
 }
@@ -87,9 +88,9 @@ export interface FeasibilityResponse {
 }
 
 /**
- * Gemini のレスポンスをパースして実行可能性チェック結果を返す
+ * OpenAI のレスポンスをパースして実行可能性チェック結果を返す
  *
- * @param rawResponse - Gemini が返したJSON文字列
+ * @param rawResponse - OpenAI が返したJSON文字列
  * @returns パース済みの実行可能性チェック結果
  */
 export function parseFeasibilityResponse(rawResponse: string): FeasibilityResponse {

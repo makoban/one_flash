@@ -19,7 +19,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe, INITIAL_FEE, MONTHLY_FEE, CURRENCY } from "@/lib/stripe";
 import { ONEPAGE_FLASH_CHECKOUT_APP } from "@/lib/stripe-checkout-ownership.mjs";
 import { uploadDraftHTML } from "@/lib/r2";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import { notifyCustomerError } from "@/lib/slack";
 import crypto from "crypto";
 

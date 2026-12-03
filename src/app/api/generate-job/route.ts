@@ -15,7 +15,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateGenerationInput } from "@/lib/generationService";
 import { startGenerationJob } from "@/lib/generationJobs";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 export const runtime = "nodejs";
 

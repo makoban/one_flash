@@ -380,12 +380,12 @@ function AdminContent() {
               Stripe Dashboard → 売上・チャーン確認
             </a>
             <a
-              href="https://console.cloud.google.com/apis/dashboard"
+              href="https://platform.openai.com/usage"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 hover:text-amber-900 underline"
             >
-              Google Cloud → Gemini API使用量
+              OpenAI Platform → API使用量
             </a>
             <a
               href="https://dash.cloudflare.com"

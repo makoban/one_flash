@@ -16,7 +16,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import { trackEvent } from "@/lib/utm";
 
 // ---------------------------------------------------------------------------
@@ -49,53 +49,32 @@ const COLOR_THEMES: Array<{
 type StepGuide = {
   title: string;
   body: string;
-  desktopImage: string;
-  mobileImage: string;
-  alt: string;
 };
 
 const STEP_GUIDES: Record<number, StepGuide> = {
   1: {
     title: "まずは屋号からで大丈夫です",
     body: "まだ文章が固まっていなくても、無料プレビューで完成イメージを確認できます。",
-    desktopImage: "/onboarding/opf-guide-step-01-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-01-mobile.jpg",
-    alt: "屋号や事業名の入力を案内する女性ガイド",
   },
   2: {
     title: "強みは短くてもAIが整えます",
     body: "例文のように一言で入力すれば、ホームページ向けの見出しに整えます。",
-    desktopImage: "/onboarding/opf-guide-step-02-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-02-mobile.jpg",
-    alt: "キャッチコピー作成を案内する女性ガイド",
   },
   3: {
     title: "思いつく内容をそのまま書いてください",
     body: "長くても箇条書きでも大丈夫です。AIが見やすい1ページに整理します。",
-    desktopImage: "/onboarding/opf-guide-step-03-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-03-mobile.jpg",
-    alt: "サービス説明の入力を案内する女性ガイド",
   },
   4: {
     title: "予約や問い合わせ先をまとめます",
     body: "電話、メール、SNS、予約URLなど、載せたい連絡先を自由に入れてください。",
-    desktopImage: "/onboarding/opf-guide-step-04-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-04-mobile.jpg",
-    alt: "問い合わせ先の入力を案内する女性ガイド",
   },
   5: {
     title: "雰囲気を選ぶだけで見た目が変わります",
     body: "業種に近いものを選べば、色や空気感をAIが合わせて作成します。",
-    desktopImage: "/onboarding/opf-guide-step-05-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-05-mobile.jpg",
-    alt: "サイトの雰囲気選びを案内する女性ガイド",
   },
   6: {
     title: "ここまで無料でプレビュー作成できます",
     body: "完成URLと修正リンクを送るため、受け取れるメールアドレスを入力してください。",
-    desktopImage: "/onboarding/opf-guide-step-06-desktop.jpg",
-    mobileImage: "/onboarding/opf-guide-step-06-mobile.jpg",
-    alt: "無料プレビュー作成前のメール入力を案内する女性ガイド",
   },
 };
 
@@ -295,10 +274,10 @@ export default function CardStepForm({
       <div className="mb-6">
         <div className="flex justify-between items-center mb-2">
           <div>
-            <span className="text-sm font-semibold text-indigo-600">
+            <span className="text-sm font-semibold text-[#365443]">
               ステップ {currentStep}/{totalSteps}
             </span>
-            <span className="ml-2 inline-flex rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-indigo-600 shadow-sm ring-1 ring-indigo-100">
+            <span className="ml-2 inline-flex rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#365443] shadow-sm ring-1 ring-indigo-100">
               {remainingLabel}
             </span>
           </div>
@@ -306,7 +285,7 @@ export default function CardStepForm({
         </div>
         <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
           <div
-            className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+            className="h-full bg-[#526d50] rounded-full transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -408,7 +387,7 @@ export default function CardStepForm({
               type="button"
               onClick={() => { void handleNext(); }}
               disabled={moderating}
-              className="flex-1 py-3 px-6 bg-indigo-600 text-white rounded-xl font-semibold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1 py-3 px-6 bg-[#21392f] text-white rounded-xl font-semibold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {moderating ? (
                 <span className="flex items-center justify-center gap-2">
@@ -424,7 +403,7 @@ export default function CardStepForm({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="flex-1 py-3 px-6 bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1 py-3 px-6 bg-[#21392f] text-white rounded-xl font-bold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center gap-2">
@@ -631,7 +610,7 @@ function StepColorTheme({ guide, value, onChange }: StepColorThemeProps) {
           href="/theme-samples.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-indigo-600 hover:text-indigo-800 underline underline-offset-2 whitespace-nowrap ml-3"
+          className="text-xs text-[#365443] hover:text-indigo-800 underline underline-offset-2 whitespace-nowrap ml-3"
         >
           サンプルを見る ↗
         </a>
@@ -646,7 +625,7 @@ function StepColorTheme({ guide, value, onChange }: StepColorThemeProps) {
               onClick={() => onChange(theme.value)}
               className={`text-left p-3 rounded-xl border-2 transition-all ${
                 isSelected
-                  ? "border-indigo-500 bg-indigo-50"
+                  ? "border-[#526d50] bg-[#eef0e6]"
                   : "border-gray-100 hover:border-gray-300 bg-white"
               }`}
             >
@@ -724,27 +703,15 @@ function StepEmail({
 }
 
 // ---------------------------------------------------------------------------
-// 共通: 女性ガイド
+// 共通: 入力のヒント
 // ---------------------------------------------------------------------------
 
 function GuidePanel({ guide }: { guide: StepGuide }) {
   return (
-    <figure className="mb-5 overflow-hidden rounded-xl border border-indigo-100 bg-indigo-50">
-      <picture>
-        <source media="(max-width: 640px)" srcSet={guide.mobileImage} />
-        <img
-          src={guide.desktopImage}
-          alt={guide.alt}
-          className="h-40 w-full object-cover sm:h-48"
-          loading="eager"
-          decoding="async"
-        />
-      </picture>
-      <figcaption className="border-t border-indigo-100 bg-white/95 px-4 py-3">
-        <p className="text-sm font-bold leading-snug text-gray-900">{guide.title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-gray-500">{guide.body}</p>
-      </figcaption>
-    </figure>
+    <aside className="mb-5 rounded-xl border border-[#d8ddcc] bg-[#eef0e6] px-4 py-3">
+      <p className="text-sm font-bold leading-snug text-[#21392f]">{guide.title}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#4c5a53]">{guide.body}</p>
+    </aside>
   );
 }
 
@@ -754,8 +721,8 @@ function GuidePanel({ guide }: { guide: StepGuide }) {
 
 function QuestionLabel({ step }: { step: number }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full">
-      <span className="w-4 h-4 bg-indigo-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold">
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-500 bg-[#eef0e6] px-2.5 py-1 rounded-full">
+      <span className="w-4 h-4 bg-[#526d50] text-white rounded-full flex items-center justify-center text-[10px] font-bold">
         {step}
       </span>
       Q{step}

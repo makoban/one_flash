@@ -2,7 +2,7 @@
  * API Route: POST /api/admin/publish-template
  *
  * テンプレートベースでLP生成→即時公開する。
- * Gemini不要。テンプレートエンジンで変数置換のみ。
+ * OpenAI不要。テンプレートエンジンで変数置換のみ。
  */
 
 import { NextRequest, NextResponse } from "next/server";
