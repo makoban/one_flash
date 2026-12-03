@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import ProgressBar from "@/components/ProgressBar";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 // ---------------------------------------------------------------------------
 // 型定義

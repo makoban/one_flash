@@ -10,7 +10,7 @@
  *   - Tailwind / Google Fonts / Lucide の CDN 参照は維持する
  *   - 修正指示は200文字以内（呼び出し元でバリデーション済み）
  *
- * 使用モデル: geminiModel（temperature: 0.3 でブレを最小化）
+ * 使用モデル: GPT-6.2 Sol
  */
 
 // ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@
  *
  * @param currentHtml - 現在のHTMLコード
  * @param instruction - ユーザーの修正指示（200文字以内）
- * @returns Gemini に送信するプロンプト文字列
+ * @returns OpenAI に送信するプロンプト文字列
  */
 export function buildRefinerPrompt(
   currentHtml: string,
@@ -40,7 +40,7 @@ ${instruction}
 
 1. HTMLの全体構造（セクション構成）は変更しない
 2. テキスト内容・色・サイズ・余白などの細部のみ変更する
-3. 外部画像URL（http/httpsから始まるimg srcのURL）は追加しない
+3. 外部画像URLは追加しない。既存の data-oneflash-hero-slot 要素はそのまま残す。
 4. Tailwind CSS / Google Fonts / Lucide Icons の CDN 参照は削除しない
 5. JavaScriptは既存のもの以外は追加しない
 6. 完全なHTMLファイルを出力する（<!DOCTYPE html>から</html>まで）
@@ -71,9 +71,9 @@ ${currentHtml}
 // ---------------------------------------------------------------------------
 
 /**
- * Gemini のレスポンスから修正済みHTML文字列を抽出する
+ * OpenAI のレスポンスから修正済みHTML文字列を抽出する
  *
- * @param rawResponse - Gemini が返した文字列
+ * @param rawResponse - OpenAI が返した文字列
  * @returns クリーンなHTML文字列
  * @throws 有効なHTMLが見つからない場合
  */

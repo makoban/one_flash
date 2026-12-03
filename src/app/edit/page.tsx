@@ -12,7 +12,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import PreviewSection from "@/app/create/PreviewSection";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import { generateSiteHtml } from "@/lib/generateClient";
 import {
   readErrorResponse,

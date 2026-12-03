@@ -6,19 +6,20 @@
  * ほぼそのまま移設したもの（挙動は同一）。
  *
  * 流れ: モデレーション + 実行可能性チェック（並列）→ HTML生成
- *       （Flash優先 + Liteフォールバック + テンプレート最終フォールバック）
+ *       （GPT-6.2 Solと生成画像。必要に応じてテンプレートへ切り替え）
  *       → 日本語テキスト品質チェック＆修正
  */
 
-import { geminiGenerationModels, geminiModerationModels } from "@/lib/gemini";
+import { generateHeroImage, generateSiteText, OpenAIRequestError, SITE_TEXT_MODEL } from "@/lib/openai";
+import { attachGeneratedImage, HERO_SLOT } from "@/lib/generated-site-image";
 import { buildModerationPrompt, parseModerationResponse } from "@/prompts/moderation";
 import { buildGeneratorPrompt, parseGeneratorResponse } from "@/prompts/generator";
 import { buildFeasibilityPrompt, parseFeasibilityResponse } from "@/prompts/feasibility";
 import { notifyCustomerError } from "@/lib/slack";
-import type { GeminiModelCandidate, SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import type { ModerationResponse } from "@/prompts/moderation";
 
-const GEMINI_RETRY_DELAYS_MS = [1200, 3200, 6500];
+const RETRY_DELAYS_MS = [1000];
 
 /** リトライしても回復しない失敗時にユーザーへ返す汎用メッセージ（詳細はログ/Slack通知に残る） */
 export const GENERATION_FATAL_MESSAGE =
@@ -58,11 +59,14 @@ export function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function isRetryableGeminiError(error: unknown): boolean {
-  const message = getErrorMessage(error);
-  if (/missing gemini|api key/i.test(message)) return false;
-  return /503|502|504|429|high demand|service unavailable|overloaded|temporarily|timeout|fetch failed|googlegenerativeai|generated html does not contain/i.test(
-    message
+export function isRetryableGenerationError(error: unknown): boolean {
+  if (error instanceof OpenAIRequestError) {
+    return error.status >= 500 || (error.status === 429 &&
+      !["credit_balance_exhausted", "insufficient_quota", "billing_hard_limit_reached"].includes(error.code ?? ""));
+  }
+  return error instanceof Error && (
+    ["AbortError", "TimeoutError"].includes(error.name) ||
+    /fetch failed|response was incomplete|Generated HTML does not contain/i.test(error.message)
   );
 }
 
@@ -80,46 +84,31 @@ export function validateGenerationInput(formData: SiteFormData | undefined): str
     "colorTheme",
   ];
   for (const field of requiredFields) {
-    if (!formData[field]) {
+    if (typeof formData[field] !== "string" || !formData[field].trim() || formData[field].length > 8000) {
       return `formData.${field} is required`;
     }
   }
   return null;
 }
 
-async function withGeminiModelFallback<T>(
-  label: string,
-  candidates: GeminiModelCandidate[],
-  operation: (candidate: GeminiModelCandidate) => Promise<T>
-): Promise<{ result: T; modelName: string; attempts: number; firstErrorMessage?: string }> {
-  let lastError: unknown;
-  let firstErrorMessage: string | undefined;
-  for (let attempt = 1; attempt <= GEMINI_RETRY_DELAYS_MS.length + 1; attempt++) {
-    const candidate = candidates[(attempt - 1) % candidates.length];
+async function withGenerationRetry<T>(label: string, operation: () => Promise<T>): Promise<T> {
+  for (const delay of RETRY_DELAYS_MS) {
     try {
-      const result = await operation(candidate);
-      return { result, modelName: candidate.modelName, attempts: attempt, firstErrorMessage };
+      return await operation();
     } catch (error) {
-      lastError = error;
-      if (firstErrorMessage === undefined) {
-        firstErrorMessage = `${candidate.modelName}: ${getErrorMessage(error)}`.slice(0, 300);
-      }
-      const retryable = isRetryableGeminiError(error);
-      console.warn(`[generate] ${label} attempt ${attempt} failed with ${candidate.modelName}:`, error);
-      if (!retryable || attempt > GEMINI_RETRY_DELAYS_MS.length) {
-        break;
-      }
-      await sleep(GEMINI_RETRY_DELAYS_MS[attempt - 1]);
+      if (!isRetryableGenerationError(error)) throw error;
+      console.warn(`[generate] ${label} transient error:`, getErrorMessage(error));
+      await sleep(delay);
     }
   }
-  throw lastError;
+  return operation();
 }
 
 /**
  * サイトHTMLを生成する。
  *
  * @throws GenerationRejectedError モデレーション却下（ユーザーにそのまま見せる日本語メッセージ）
- * @throws Error その他の失敗（isRetryableGeminiError で分類する）
+ * @throws Error その他の失敗（isRetryableGenerationError で分類する）
  */
 export async function runGeneration(
   formData: SiteFormData,
@@ -129,87 +118,59 @@ export async function runGeneration(
   console.log("[generate] Running moderation & feasibility check for:", formData.siteName);
   const moderationPrompt = buildModerationPrompt(formData);
   const feasibilityPrompt = buildFeasibilityPrompt(
-    `サイト名: ${formData.siteName}\nキャッチコピー: ${formData.catchphrase}\n説明: ${formData.description}\n連絡先: ${formData.contactInfo}`
+    `サイト名: ${formData.siteName}\nキャッチコピー: ${formData.catchphrase}\n説明: ${formData.description}\n連絡先: ${formData.contactInfo}`,
+    true
   );
 
-  const [moderationAttempt, feasibilityAttempt] = await Promise.all([
-    withGeminiModelFallback("moderation", geminiModerationModels, (candidate) =>
-      candidate.model.generateContent(moderationPrompt)
+  const [moderation, warnings] = await Promise.all([
+    withGenerationRetry("moderation", async () =>
+      parseModerationResponse(await generateSiteText(moderationPrompt, "json"))
     ),
-    withGeminiModelFallback("feasibility", geminiModerationModels, (candidate) =>
-      candidate.model.generateContent(feasibilityPrompt)
-    ).catch((error) => {
-      console.warn("[generate] Feasibility check failed after retries, continuing:", error);
-      return null;
+    withGenerationRetry("feasibility", async () =>
+      parseFeasibilityResponse(await generateSiteText(feasibilityPrompt, "json")).warnings
+    ).catch((error): string[] => {
+      console.warn("[generate] Feasibility check unavailable:", getErrorMessage(error));
+      return [];
     }),
   ]);
-
-  const moderationResult = moderationAttempt.result;
-  const moderationText = moderationResult.response.text();
-  const moderation = parseModerationResponse(moderationText);
-  console.log("[generate] Moderation result:", moderation, "model:", moderationAttempt.modelName);
-
-  let warnings: string[] = [];
-  if (feasibilityAttempt) {
-    try {
-      const feasibilityResult = feasibilityAttempt.result;
-      const feasibility = parseFeasibilityResponse(feasibilityResult.response.text());
-      warnings = feasibility.warnings;
-      if (warnings.length > 0) {
-        console.log("[generate] Feasibility warnings:", warnings, "model:", feasibilityAttempt.modelName);
-      }
-    } catch (e) {
-      console.warn("[generate] Feasibility check parse error, continuing:", e);
-    }
-  }
 
   if (!moderation.isSafe) {
     throw new GenerationRejectedError(`コンテンツモデレーション: ${moderation.reason}`, 422);
   }
 
-  // --- Step 2: HTML生成（Flash優先 + Liteフォールバック + テンプレート最終フォールバック） ---
-  console.log("[generate] Generating HTML...");
-  let generatorPrompt = buildGeneratorPrompt(formData);
+  // Generate the cover once per request, after moderation approves the content.
+  const cover = generateHeroImage(formData).catch((error) => {
+    console.warn("[generate] Optional cover image unavailable:", getErrorMessage(error));
+    return undefined;
+  });
+  const userNotes = instruction?.trim().slice(0, 500);
+  const generatorPrompt = [
+    buildGeneratorPrompt(formData),
+    "## Cover image",
+    `Place the exact marker ${HERO_SLOT} within the top hero. Use a two-column layout on wide screens and a single-column layout on phones. The system inserts a responsive editorial photograph there. Do not invent image URLs. The layout must still work with the marker removed. Favor readable typography, generous whitespace and understated colors that frame the photograph. Keep contact actions and the layout legible at 320px.`,
+    userNotes ? `## お客さまからの修正指示\n${userNotes}` : "",
+  ].join("\n\n");
 
-  // 追加指示がある場合はプロンプトに付加
-  if (instruction && instruction.trim()) {
-    generatorPrompt += `\n\n## ユーザーからの追加指示（最優先で反映すること）\n${instruction.trim()}`;
-  }
-
-  let html = "";
+  let html: string;
   let usedTemplateFallback = false;
-  let generationModelName = "";
   let generationFallbackReason: string | undefined;
-
   try {
-    const generationAttempt = await withGeminiModelFallback(
-      "generation",
-      geminiGenerationModels,
-      async (candidate) => {
-        const generationResult = await candidate.model.generateContent(generatorPrompt);
-        const rawHtml = generationResult.response.text();
-        return parseGeneratorResponse(rawHtml);
-      }
+    html = await withGenerationRetry("generation", async () =>
+      parseGeneratorResponse(await generateSiteText(generatorPrompt, "html"))
     );
-    html = generationAttempt.result;
-    generationModelName = generationAttempt.modelName;
-    // 第一候補以外で成功した場合、切替の原因（初回失敗理由）を診断用に記録
-    if (generationAttempt.modelName !== geminiGenerationModels[0].modelName) {
-      generationFallbackReason = generationAttempt.firstErrorMessage;
-    }
   } catch (error) {
-    console.error("[generate] All model attempts failed, using fallback template");
-    await notifyCustomerError("generate", "Gemini全モデル失敗→フォールバック使用", {
-      siteName: formData.siteName, subdomain: formData.subdomain,
-      error: getErrorMessage(error),
-    });
+    generationFallbackReason = getErrorMessage(error);
+    await notifyCustomerError("generate", "OpenAIのHTML生成失敗・テンプレート使用", {
+      siteName: formData.siteName, subdomain: formData.subdomain, error: generationFallbackReason,
+    }).catch(() => undefined);
     html = buildFallbackHtml(formData);
     usedTemplateFallback = true;
-    warnings.push("AI生成に一時的な問題が発生したため、シンプルなテンプレートで生成しました。修正機能で調整できます。");
+    warnings.push("AIのレイアウト生成が完了しなかったため、代替デザインで表示しています。");
   }
-
-  // --- Step 3: 日本語テキスト品質チェック＆修正 ---
-  html = postProcessHtml(html, formData);
+  const image = await cover;
+  if (!image) warnings.push("イメージ画像を作成できなかったため、文章とデザインで表示しています。");
+  const generationModelName = usedTemplateFallback ? "template" : SITE_TEXT_MODEL;
+  html = attachGeneratedImage(postProcessHtml(html, formData), image);
   console.log(
     `[generate] HTML ${usedTemplateFallback ? "template fallback" : "generated"}, model: ${generationModelName || "template"}, length:`,
     html.length
@@ -244,14 +205,6 @@ function postProcessHtml(html: string, formData: SiteFormData): string {
     result = result.replace(
       "</head>",
       `<style>body{overflow-wrap:break-word;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}</style>\n</head>`
-    );
-  }
-
-  // 3. body に overflow-x: hidden が設定されていなければ追加
-  if (!result.includes("overflow-x")) {
-    result = result.replace(
-      "</head>",
-      `<style>body{overflow-x:hidden}</style>\n</head>`
     );
   }
 
@@ -367,7 +320,7 @@ function escapeAttribute(value: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// フォールバックHTMLテンプレート（Gemini 全リトライ失敗時）
+// フォールバックHTMLテンプレート（OpenAI 全リトライ失敗時）
 // ---------------------------------------------------------------------------
 
 function getBaseThemeCategory(theme: string): "light" | "colorful" | "dark" {

@@ -7,14 +7,15 @@
  *   1. revision_token で対象サイトを特定
  *   2. 無料修正回数チェック（上限到達なら 403 で案内を返す）
  *   3. R2 から現在の HTML を取得
- *   4. Gemini でHTML修正
+ *   4. GPT-6.2 Sol でHTML修正
  *   5. R2 の HTML を上書き保存
  *   6. DB の revision_count をインクリメント
  *   7. 修正完了メール送信
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { geminiModel, moderationModel } from "@/lib/gemini";
+import { generateSiteText } from "@/lib/openai";
+import { attachGeneratedImage, separateGeneratedImage } from "@/lib/generated-site-image";
 import { uploadSiteHTML, getSiteHTML, getSitePublicUrl } from "@/lib/r2";
 import { query, getSiteByRevisionToken } from "@/lib/db";
 import { sendRevisionCompletionEmail } from "@/lib/email";
@@ -92,13 +93,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // --- 実行可能性チェック + R2 から現在の HTML を取得（並列実行） ---
     const feasibilityPrompt = buildFeasibilityPrompt(instruction);
     const [feasibilityResult, currentHtml] = await Promise.all([
-      moderationModel.generateContent(feasibilityPrompt),
+      generateSiteText(feasibilityPrompt, "json"),
       getSiteHTML(site.subdomain),
     ]);
 
     let warnings: string[] = [];
     try {
-      const feasibility = parseFeasibilityResponse(feasibilityResult.response.text());
+      const feasibility = parseFeasibilityResponse(feasibilityResult);
       warnings = feasibility.warnings;
       if (warnings.length > 0) {
         console.log("[revise] Feasibility warnings:", warnings);
@@ -114,21 +115,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // --- Gemini でHTML修正（リトライ最大3回） ---
+    // --- GPT-6.2 Sol でHTML修正（リトライ最大3回） ---
+    const current = separateGeneratedImage(currentHtml);
     let refinedHtml = "";
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const refinerPrompt = buildRefinerPrompt(currentHtml, instruction);
-        const result = await geminiModel.generateContent(refinerPrompt);
-        const rawHtml = result.response.text();
+        const refinerPrompt = buildRefinerPrompt(current.html, instruction);
+        const rawHtml = await generateSiteText(refinerPrompt, "html");
 
         refinedHtml = parseRefinerResponse(rawHtml);
         break; // 成功
       } catch (error) {
         console.warn(`[revise] Refinement attempt ${attempt} failed:`, error);
         if (attempt === 3) {
-          await notifyCustomerError("revise", "修正Gemini全リトライ失敗", {
+          await notifyCustomerError("revise", "修正OpenAI全リトライ失敗", {
             subdomain: site.subdomain, siteName: site.site_name ?? "",
             error: error instanceof Error ? error.message : String(error),
           });
@@ -141,7 +142,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     // --- R2 に上書き保存 ---
-    await uploadSiteHTML(site.subdomain, refinedHtml);
+    await uploadSiteHTML(site.subdomain, attachGeneratedImage(refinedHtml, current.image));
 
     // --- DB の revision_count をインクリメント ---
     const newRevisionCount = site.revision_count + 1;

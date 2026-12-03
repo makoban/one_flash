@@ -14,7 +14,7 @@ services:
         value: "22.23.4"
       - key: NODE_OPTIONS
         value: "--max-old-space-size=4096"
-      - key: GEMINI_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
       - key: WORKER_URL
         sync: false

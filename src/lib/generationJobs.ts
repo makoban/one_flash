@@ -14,7 +14,7 @@
 import { randomUUID } from "crypto";
 import {
   runGeneration,
-  isRetryableGeminiError,
+  isRetryableGenerationError,
   getErrorMessage,
   GenerationRejectedError,
   GENERATION_BUSY_MESSAGE,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/generationService";
 import { notifyCustomerError } from "@/lib/slack";
 import type { GenerationResult } from "@/lib/generationService";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 export interface GenerationJob {
   id: string;
@@ -80,7 +80,7 @@ export function startGenerationJob(formData: SiteFormData, instruction?: string)
         job.error = error.message;
         job.retryable = false;
       } else {
-        const retryable = isRetryableGeminiError(error);
+        const retryable = isRetryableGenerationError(error);
         if (!retryable) {
           await notifyCustomerError("generate", "生成ジョブ致命的エラー", {
             siteName: formData.siteName,

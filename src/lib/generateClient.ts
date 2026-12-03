@@ -10,7 +10,7 @@
  */
 
 import { readErrorResponse, readJsonOrNull } from "@/lib/clientHttp";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 export interface GenerationProgress {
   attempt: number;
@@ -241,7 +241,7 @@ function isRetryableGenerateError(
   if (errorData.retryable) return true;
   if ([429, 500, 502, 503, 504].includes(status)) {
     const message = errorData.error ?? "";
-    if (/missing gemini|api key/i.test(message)) return false;
+    if (/missing openai|api key/i.test(message)) return false;
     return true;
   }
   return /high demand|service unavailable|overloaded|temporarily|googlegenerativeai/i.test(

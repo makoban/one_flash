@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "HP制作 格安3,980円ならOnePage-Flash | ホームページ激安制作",
-  description: "HP制作を格安で始めたい方向け。画像無し・1ページ超シンプル・URLなんでもOKなら、6つの質問に答えるだけでAIが文章とデザインを作成。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
+  description: "HP制作を格安で始めたい方向け。6つの質問でAIが文章・デザイン・イメージ画像を使った1ページのホームページを作成。無料で仕上がりを確認できます。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
   keywords: [
     "HP制作 格安",
     "ホームページ 激安",
@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "https://oneflash.bantex.jp",
     title: "HP制作 格安3,980円ならOnePage-Flash | ホームページ激安制作",
-    description: "HP制作を格安で始めたい方向け。画像無し・1ページ超シンプル・URLなんでもOKなら、6つの質問に答えるだけでAIが文章とデザインを作成。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
+    description: "HP制作を格安で始めたい方向け。6つの質問でAIが文章・デザイン・イメージ画像を使った1ページのホームページを作成。無料で仕上がりを確認できます。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
     images: [
       {
-        url: "/campaign/oneflash-flyer-desktop-20260701b.png",
-        width: 1672,
-        height: 941,
-        alt: "HP制作を格安3,980円税込で始めるOnePage-Flashのチラシ",
+        url: "/refresh/og.png",
+        width: 1440,
+        height: 940,
+        alt: "HP制作を格安3,980円税込で始めるOnePage-Flashの無料プレビューと完成見本",
       },
     ],
     siteName: "OnePage-Flash",
@@ -51,8 +51,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "HP制作 格安3,980円ならOnePage-Flash | ホームページ激安制作",
-    description: "HP制作を格安で始めたい方向け。画像無し・1ページ超シンプル・URLなんでもOKなら、6つの質問に答えるだけでAIが文章とデザインを作成。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
-    images: ["/campaign/oneflash-flyer-desktop-20260701b.png"],
+    description: "HP制作を格安で始めたい方向け。6つの質問でAIが文章・デザイン・イメージ画像を使った1ページのホームページを作成。無料で仕上がりを確認できます。初期3,980円（税込）+ 月額480円（税込・初月無料）。",
+    images: ["/refresh/og.png"],
   },
   robots: {
     index: true,

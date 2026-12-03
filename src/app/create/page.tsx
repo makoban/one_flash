@@ -15,7 +15,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import CardStepForm from "@/components/CardStepForm";
 import PreviewSection from "@/app/create/PreviewSection";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import { trackEvent, trackXPixelEvent, getUtmParams, getSessionId } from "@/lib/utm";
 import {
   generateSiteHtml,
@@ -75,12 +75,6 @@ const COMPLETION_FLASH_MS = 900;
 const MESSAGE_INTERVAL_MS = 2000;
 const AVERAGE_GENERATION_SECONDS = 120;
 
-const GENERATING_GUIDE = {
-  desktopImage: "/onboarding/opf-generating-guide-desktop.jpg",
-  mobileImage: "/onboarding/opf-generating-guide-mobile.jpg",
-  alt: "ホームページ生成中にこのまま待つよう案内する女性ガイド",
-};
-
 // ---------------------------------------------------------------------------
 // 再生成の最大回数（プロトタイプ用）
 // ---------------------------------------------------------------------------
@@ -93,7 +87,7 @@ const MAX_REGENERATIONS = 6;
 
 export default function CreatePageWrapper() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f3f1e6]" />}>
       <CreatePage />
     </Suspense>
   );
@@ -358,7 +352,7 @@ function CreatePage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 py-10 px-4">
+    <main className="min-h-screen bg-[#f3f1e6] py-10 px-4">
       {/* adminモードバー */}
       {adminMode && (
         <div className="fixed top-0 left-0 right-0 z-50 bg-amber-500 text-white text-center py-2 text-sm font-bold shadow-md">
@@ -370,14 +364,14 @@ function CreatePage() {
       <div className={`text-center mb-8 ${adminMode ? "mt-10" : ""}`}>
         <Link
           href="/"
-          className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-indigo-600 transition-colors mb-4"
+          className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-[#365443] transition-colors mb-4"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           トップページに戻る
         </Link>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">OnePage-Flash</h1>
         <p className="mt-2 text-sm text-gray-500">
-          6つの質問に答えるだけで、AIが文章とデザインを作成
+          6つの質問から、文章・デザイン・イメージ画像を作成
         </p>
       </div>
 
@@ -423,7 +417,7 @@ function CreatePage() {
         {previewData.warnings && previewData.warnings.length > 0 && (
           <div className="max-w-2xl mx-auto mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl">
             <p className="text-sm font-semibold text-amber-800 mb-2">
-              以下の内容はこのサービスでは対応できないため、可能な範囲で作成しました：
+              今回のプレビューについて
             </p>
             <ul className="list-disc list-inside space-y-1">
               {previewData.warnings.map((w, i) => (
@@ -477,7 +471,7 @@ function CreatePage() {
                 <label className="block text-xs font-medium text-gray-500 mb-1">公開URL</label>
                 <div className="flex gap-2">
                   <input type="text" readOnly value={adminPublishResult.publicUrl} className="flex-1 px-3 py-2 text-sm bg-gray-50 border rounded-lg" />
-                  <button onClick={() => navigator.clipboard.writeText(adminPublishResult.publicUrl)} className="px-3 py-2 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">コピー</button>
+                  <button onClick={() => navigator.clipboard.writeText(adminPublishResult.publicUrl)} className="px-3 py-2 text-xs bg-[#21392f] text-white rounded-lg hover:bg-indigo-700">コピー</button>
                 </div>
               </div>
 
@@ -485,7 +479,7 @@ function CreatePage() {
                 <label className="block text-xs font-medium text-gray-500 mb-1">修正用URL</label>
                 <div className="flex gap-2">
                   <input type="text" readOnly value={adminPublishResult.revisionUrl} className="flex-1 px-3 py-2 text-sm bg-gray-50 border rounded-lg" />
-                  <button onClick={() => navigator.clipboard.writeText(adminPublishResult.revisionUrl)} className="px-3 py-2 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">コピー</button>
+                  <button onClick={() => navigator.clipboard.writeText(adminPublishResult.revisionUrl)} className="px-3 py-2 text-xs bg-[#21392f] text-white rounded-lg hover:bg-indigo-700">コピー</button>
                 </div>
               </div>
 
@@ -495,7 +489,7 @@ function CreatePage() {
               </div>
 
               <div className="flex gap-3 mt-6">
-                <a href={adminPublishResult.publicUrl} target="_blank" rel="noopener noreferrer" className="flex-1 py-3 text-center bg-indigo-600 text-white rounded-xl font-bold text-sm hover:bg-indigo-700">
+                <a href={adminPublishResult.publicUrl} target="_blank" rel="noopener noreferrer" className="flex-1 py-3 text-center bg-[#21392f] text-white rounded-xl font-bold text-sm hover:bg-indigo-700">
                   サイトを確認
                 </a>
                 <button onClick={() => { setPageState("form"); setAdminPublishResult(null); setPreviewData(null); setFormData(null); }} className="flex-1 py-3 text-center border border-gray-300 rounded-xl font-bold text-sm text-gray-700 hover:bg-gray-50">
@@ -620,19 +614,9 @@ function GeneratingView({
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center px-4 py-10 sm:py-14">
       <div className="w-full overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-lg">
-        <picture>
-          <source
-            media="(max-width: 640px)"
-            srcSet={GENERATING_GUIDE.mobileImage}
-          />
-          <img
-            src={GENERATING_GUIDE.desktopImage}
-            alt={GENERATING_GUIDE.alt}
-            className="h-52 w-full object-cover sm:h-64"
-            loading="eager"
-            decoding="async"
-          />
-        </picture>
+        <div className="flex items-center justify-between gap-2 bg-[#21392f] px-5 py-3 text-sm font-semibold text-white">
+          <span>OnePage-Flash</span><span>完成プレビュー</span>
+        </div>
 
         <div className="px-5 py-6 text-center sm:px-8">
           {/* スピナー / 完了チェック */}
@@ -653,7 +637,7 @@ function GeneratingView({
             ) : (
               <div className="relative h-20 w-20 overflow-hidden rounded-full">
                 <div className="absolute inset-2 h-16 w-16 rounded-full border-4 border-indigo-100" />
-                <div className="absolute inset-2 h-16 w-16 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
+                <div className="absolute inset-2 h-16 w-16 animate-spin rounded-full border-4 border-[#526d50] border-t-transparent" />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <svg
                     className="h-7 w-7 text-indigo-500"
@@ -693,12 +677,12 @@ function GeneratingView({
             </p>
           )}
           {!completed && returnedFromBackground && (
-            <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
+            <p className="mt-3 rounded-lg bg-[#eef0e6] px-3 py-2 text-xs font-semibold text-indigo-700">
               戻りました。生成結果の確認を再開しています。
             </p>
           )}
           {!completed && progress.retrying && (
-            <p className="mt-3 text-sm font-medium text-indigo-600">
+            <p className="mt-3 text-sm font-medium text-[#365443]">
               {progress.message}（{progress.attempt}/{progress.maxAttempts}回目）
             </p>
           )}
@@ -711,7 +695,7 @@ function GeneratingView({
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
                 <div
-                  className="h-full rounded-full bg-indigo-500 transition-all duration-500"
+                  className="h-full rounded-full bg-[#526d50] transition-all duration-500"
                   style={{ width: `${estimatePercent}%` }}
                 />
               </div>

@@ -8,7 +8,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 import PreviewFrame from "@/components/PreviewFrame";
 
 // ---------------------------------------------------------------------------
@@ -82,7 +82,9 @@ export default function PreviewSection({
   coconalaOrderId = "",
   onCoconalaOrderIdChange,
 }: PreviewSectionProps) {
-  const [activeTab, setActiveTab] = useState<DeviceTab>("pc");
+  const [activeTab, setActiveTab] = useState<DeviceTab>(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches ? "mobile" : "pc"
+  );
   const [editData, setEditData] = useState<SiteFormData>(formData);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [instruction, setInstruction] = useState("");
@@ -148,7 +150,7 @@ export default function PreviewSection({
           >
             {isRegenerating ? (
               <div className="flex flex-col items-center justify-center gap-4 py-24">
-                <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                <div className="w-10 h-10 border-4 border-[#526d50] border-t-transparent rounded-full animate-spin" />
                 <p className="text-sm text-gray-500 font-medium">再生成中...</p>
               </div>
             ) : hasImagePreview ? (
@@ -189,7 +191,7 @@ export default function PreviewSection({
               type="button"
               onClick={onPublish}
               disabled={isRegenerating || isPublishing}
-              className={`w-full py-4 px-6 ${isAdmin ? "bg-amber-500 hover:bg-amber-600 active:bg-amber-700" : "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800"} text-white rounded-xl font-bold text-base transition-colors shadow-md disabled:opacity-60 disabled:cursor-not-allowed`}
+              className={`w-full py-4 px-6 ${isAdmin ? "bg-amber-500 hover:bg-amber-600 active:bg-amber-700" : "bg-[#21392f] hover:bg-[#314d3e] active:bg-indigo-800"} text-white rounded-xl font-bold text-base transition-colors shadow-md disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               {isPublishing ? (
                 <span className="flex items-center justify-center gap-2">
@@ -222,7 +224,7 @@ export default function PreviewSection({
             {/* === AI指示エリア（メイン・強調） === */}
             <div className="p-5 bg-gradient-to-b from-indigo-50 to-white rounded-t-2xl border-b border-indigo-100">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm">
+                <div className="w-10 h-10 bg-[#21392f] text-white rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>
@@ -271,8 +273,8 @@ export default function PreviewSection({
                 disabled={isRegenerating || regenerationsLeft <= 0}
                 className={`w-full mt-4 py-3.5 px-4 rounded-xl font-bold text-sm transition-all ${
                   hasChanges && !isRegenerating && regenerationsLeft > 0
-                    ? "bg-indigo-600 text-white hover:bg-indigo-700 shadow-md hover:shadow-lg"
-                    : "bg-indigo-500 text-white hover:bg-indigo-600 shadow-sm"
+                    ? "bg-[#21392f] text-white hover:bg-indigo-700 shadow-md hover:shadow-lg"
+                    : "bg-[#526d50] text-white hover:bg-[#21392f] shadow-sm"
                 } disabled:opacity-40 disabled:cursor-not-allowed`}
               >
                 {isRegenerating ? (
@@ -333,13 +335,13 @@ export default function PreviewSection({
                         disabled={isRegenerating}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all ${
                           index === currentHistoryIndex
-                            ? "bg-indigo-50 border border-indigo-200"
+                            ? "bg-[#eef0e6] border border-indigo-200"
                             : "bg-gray-50 border border-transparent hover:bg-gray-100 hover:border-gray-200"
                         } disabled:opacity-50`}
                       >
                         <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                           index === currentHistoryIndex
-                            ? "bg-indigo-600 text-white"
+                            ? "bg-[#21392f] text-white"
                             : "bg-gray-200 text-gray-600"
                         }`}>
                           {entry.id}
@@ -402,7 +404,7 @@ function EditableField({
   if (isEditing) {
     return (
       <div>
-        <label className="block text-xs font-medium text-indigo-600 mb-1">{label}</label>
+        <label className="block text-xs font-medium text-[#365443] mb-1">{label}</label>
         {type === "textarea" ? (
           <textarea
             value={value}
@@ -410,7 +412,7 @@ function EditableField({
             onBlur={onEndEdit}
             autoFocus
             rows={3}
-            className="w-full px-3 py-2 text-sm text-gray-900 bg-indigo-50 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
           />
         ) : (
           <input
@@ -419,7 +421,7 @@ function EditableField({
             onChange={(e) => onChange(e.target.value)}
             onBlur={onEndEdit}
             autoFocus
-            className="w-full px-3 py-2 text-sm text-gray-900 bg-indigo-50 border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
           />
         )}
       </div>
@@ -435,7 +437,7 @@ function EditableField({
       <label className="block text-xs font-medium text-gray-500 mb-0.5 pointer-events-none">
         {label}
       </label>
-      <div className="px-3 py-2 rounded-lg border border-transparent group-hover:border-indigo-200 group-hover:bg-indigo-50/50 transition-all">
+      <div className="px-3 py-2 rounded-lg border border-transparent group-hover:border-indigo-200 group-hover:bg-[#eef0e6]/50 transition-all">
         <p className="text-sm text-gray-800 line-clamp-2">{value}</p>
         <span className="text-[10px] text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
           クリックして編集
@@ -463,7 +465,7 @@ function TabButton({ active, onClick, icon, label }: TabButtonProps) {
       onClick={onClick}
       className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
         active
-          ? "bg-white text-indigo-600 shadow-sm"
+          ? "bg-white text-[#365443] shadow-sm"
           : "text-gray-500 hover:text-gray-700"
       }`}
     >

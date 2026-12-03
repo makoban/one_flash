@@ -1,7 +1,7 @@
 /**
  * API Route: POST /api/generate
  *
- * Gemini によるモデレーション・HTML生成エンドポイント（同期版）。
+ * OpenAI によるモデレーション・HTML生成エンドポイント（同期版）。
  * 生成ロジック本体は src/lib/generationService.ts に共通化されており、
  * 新しいクライアントはジョブ方式（/api/generate-job）を優先して使う。
  * このエンドポイントは旧クライアント・フォールバック用に維持する。
@@ -14,14 +14,14 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   runGeneration,
   validateGenerationInput,
-  isRetryableGeminiError,
+  isRetryableGenerationError,
   getErrorMessage,
   GenerationRejectedError,
   GENERATION_BUSY_MESSAGE,
   GENERATION_FATAL_MESSAGE,
 } from "@/lib/generationService";
 import { notifyCustomerError } from "@/lib/slack";
-import type { SiteFormData } from "@/lib/gemini";
+import type { SiteFormData } from "@/lib/site-form";
 
 // Puppeteer を使用する screenshot API と同様に Node.js ランタイムを指定
 export const runtime = "nodejs";
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
 
-    const retryable = isRetryableGeminiError(error);
+    const retryable = isRetryableGenerationError(error);
     if (!retryable) {
       await notifyCustomerError("generate", "生成API致命的エラー", {
         error: getErrorMessage(error),
