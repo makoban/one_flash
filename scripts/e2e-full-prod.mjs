@@ -8,10 +8,14 @@ import crypto from "crypto";
 import pg from "pg";
 
 // 環境変数から読み込む（.env ファイルまたはシェルで設定）
-// 使い方: STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... DATABASE_URL=postgresql://... node scripts/e2e-full-prod.mjs
+// 使い方: RENDER_URL=https://<テスト対象> STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... DATABASE_URL=postgresql://... node scripts/e2e-full-prod.mjs
 const STRIPE_SK = process.env.STRIPE_SECRET_KEY;
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
-const RENDER_URL = process.env.RENDER_URL || "https://onepage-flash.onrender.com";
+const RENDER_URL = process.env.RENDER_URL;
+if (!RENDER_URL) {
+  console.error("ERROR: RENDER_URL にテスト対象のURLを指定してください");
+  process.exit(1);
+}
 const WORKER_URL = process.env.WORKER_URL || "https://sites.oneflash.net";
 const DB_URL = process.env.DATABASE_URL;
 

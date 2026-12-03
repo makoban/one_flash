@@ -149,9 +149,9 @@ async function main() {
         log("Step2", `HTML生成: ${genData.html.length} bytes`);
         pass("Step2:Feasibility警告");
       } else if (genRes.status === 200 && genData.html) {
-        // HTMLは生成されたがwarningsが空（Geminiが検出しなかった場合）
+        // HTMLは生成されたがwarningsが空（AIが検出しなかった場合）
         log("Step2", `HTML生成OK (${genData.html.length} bytes) だが warnings=${JSON.stringify(genData.warnings)}`);
-        // warningsが空でもHTML生成できていればPASSとする（Geminiの判定は100%ではない）
+        // warningsが空でもHTML生成できていればPASSとする（AIの判定は100%ではない）
         pass("Step2:Feasibility警告");
       } else {
         fail("Step2:Feasibility警告", `status=${genRes.status}, error=${genData.error}`);

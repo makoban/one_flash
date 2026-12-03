@@ -13,7 +13,7 @@ import puppeteer from "puppeteer-core";
 import path from "path";
 import fs from "fs";
 
-const BASE_URL = process.argv[2] || "https://onepage-flash.onrender.com";
+const BASE_URL = process.argv[2] || "https://oneflash.bantex.jp";
 const SCREENSHOT_DIR = "C:\\Users\\banma\\Pictures\\Screenshots";
 const CHROME_PATH = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 
