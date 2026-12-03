@@ -7,7 +7,7 @@
  * 使い方:
  *   node scripts/e2e-browser-test.mjs [url]
  *
- * デフォルト: https://onepage-flash.onrender.com
+ * デフォルト: https://oneflash.bantex.jp
  *
  * フルフロー:
  *   1. /create → 6問フォーム入力
@@ -25,7 +25,7 @@ import fs from "fs";
 // ---------------------------------------------------------------------------
 // 設定
 // ---------------------------------------------------------------------------
-const BASE_URL = process.argv[2] || "https://onepage-flash.onrender.com";
+const BASE_URL = process.argv[2] || "https://oneflash.bantex.jp";
 const SCREENSHOT_DIR = "C:\\Users\\banma\\Pictures\\Screenshots";
 const CHROME_PATH =
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";

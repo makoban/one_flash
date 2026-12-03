@@ -19,8 +19,12 @@ import Stripe from "stripe";
 // 設定
 // ---------------------------------------------------------------------------
 // 環境変数から読み込む（.env ファイルまたはシェルで設定）
-// 使い方: STRIPE_SECRET_KEY=sk_test_... node scripts/e2e-test-stripe.mjs
-const BASE_URL = process.env.BASE_URL || "https://onepage-flash.onrender.com";
+// 使い方: BASE_URL=https://<テスト対象> STRIPE_SECRET_KEY=sk_test_... node scripts/e2e-test-stripe.mjs
+const BASE_URL = process.env.BASE_URL;
+if (!BASE_URL) {
+  console.error("ERROR: BASE_URL にテスト対象のURLを指定してください");
+  process.exit(1);
+}
 const WORKER_URL = process.env.WORKER_URL || "https://sites.oneflash.net";
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
 const DATABASE_URL = process.env.DATABASE_URL;

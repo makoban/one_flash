@@ -13,7 +13,7 @@
  * 認証: CRON_SECRET または ADMIN_PASSWORD ヘッダー
  *
  * 呼び出し方法:
- *   curl -X POST https://onepage-flash.onrender.com/api/cron/check-subscriptions \
+ *   curl -X POST https://oneflash.bantex.jp/api/cron/check-subscriptions \
  *     -H "Authorization: Bearer <CRON_SECRET>"
  *
  * Render Cron Job / 外部CronサービスからHTTP POSTで呼び出す

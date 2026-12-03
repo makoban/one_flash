@@ -14,7 +14,7 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLES_DIR = path.resolve(__dirname, "../public/samples");
 
-const BASE_URL = "https://onepage-flash.onrender.com";
+const BASE_URL = "https://oneflash.bantex.jp";
 
 const SAMPLES = [
   {
@@ -25,7 +25,7 @@ const SAMPLES = [
       catchphrase: "創業30年の信頼と実績。あなたの事業を税務のプロが全力サポートします。",
       description: "名古屋市天白区にある山田太郎税理士事務所です。法人・個人の確定申告、記帳代行、税務相談、会社設立支援まで幅広く対応。「わかりやすい説明」をモットーに、初回相談無料で承っております。開業届の書き方から節税対策まで、何でもお気軽にご相談ください。",
       contactInfo: "電話: 052-123-4567\nメール: info@yamada-tax.example.com\n住所: 愛知県名古屋市天白区原3-304-1\n営業時間: 平日 9:00〜18:00",
-      colorTheme: "business",
+      colorTheme: "trust-blue",
       email: "sample@example.com",
       subdomain: "sample-tax",
     },
@@ -38,7 +38,7 @@ const SAMPLES = [
       catchphrase: "あなたらしさが花開く、特別なひととき。",
       description: "名古屋市千種区の美容室Bloomです。カット・カラー・パーマ・トリートメントなど、お客様一人ひとりの髪質やライフスタイルに合わせたスタイルをご提案します。オーガニックカラー取り扱い店。完全予約制で、ゆったりとした空間で施術をお楽しみいただけます。ヘッドスパも人気です。",
       contactInfo: "電話: 052-765-4321\nメール: info@bloom-hair.example.com\n住所: 名古屋市千種区今池1-2-3\n営業時間: 火〜日 10:00〜19:00（月曜定休）",
-      colorTheme: "colorful",
+      colorTheme: "bloom-pink",
       email: "sample@example.com",
       subdomain: "sample-bloom",
     },
@@ -51,7 +51,7 @@ const SAMPLES = [
       catchphrase: "つらい痛みを根本から改善。10年以上の施術実績。",
       description: "名古屋市緑区のからだ整体院です。腰痛・肩こり・頭痛・膝の痛みなど、お身体の不調を根本原因からアプローチいたします。国家資格保有の院長が一人ひとり丁寧にカウンセリング。骨盤矯正・猫背矯正・産後ケアも好評です。初回限定クーポンあり。お子様連れも歓迎です。",
       contactInfo: "電話: 052-876-5432\nメール: info@karada-seitai.example.com\n住所: 名古屋市緑区大高台2-5-10\n営業時間: 月〜土 9:00〜20:00（日祝休み）",
-      colorTheme: "simple",
+      colorTheme: "clean-light",
       email: "sample@example.com",
       subdomain: "sample-karada",
     },
@@ -64,7 +64,7 @@ const SAMPLES = [
       catchphrase: "木漏れ日のような、あたたかいひとときを。",
       description: "名古屋市昭和区の隠れ家カフェ「こもれび」です。自家焙煎のスペシャルティコーヒーと手作りスイーツをお楽しみいただけます。モーニングセットは7:30から。ランチはパスタ・サンドイッチ・週替わりプレートをご用意。Wi-Fi完備、電源席あり。お一人様でもグループでもくつろげる空間です。",
       contactInfo: "電話: 052-345-6789\nメール: info@cafe-komorebi.example.com\n住所: 名古屋市昭和区御器所3-15-8\n営業時間: 7:30〜18:00（水曜定休）",
-      colorTheme: "colorful",
+      colorTheme: "sunset-cafe",
       email: "sample@example.com",
       subdomain: "sample-komorebi",
     },
@@ -77,7 +77,7 @@ const SAMPLES = [
       catchphrase: "心も身体も、本来の自分に還る場所。",
       description: "名古屋市名東区のヨガスタジオShantiです。初心者から上級者まで楽しめるクラスを毎日開催。ハタヨガ・ヴィンヤサ・リストラティブ・マタニティヨガなど、多彩なプログラムをご用意しています。少人数制で丁寧な指導。体験レッスン1,000円。オンラインクラスも対応中。レンタルマットあり、手ぶらでOK。",
       contactInfo: "電話: 052-234-5678\nメール: info@shanti-yoga.example.com\n住所: 名古屋市名東区藤が丘2-8-15\n営業時間: 月〜日 8:00〜21:00（不定休）",
-      colorTheme: "simple",
+      colorTheme: "soft-blossom",
       email: "sample@example.com",
       subdomain: "sample-shanti",
     },
@@ -89,7 +89,7 @@ async function regenerateSample(sample, index) {
   console.log(`\n[${ index + 1}/${total}] ${sample.formData.siteName} (${sample.slug})`);
 
   // Step 1: Generate HTML
-  console.log("  -> Generating HTML via Gemini...");
+  console.log("  -> Generating HTML and image via OpenAI...");
   const genRes = await fetch(`${BASE_URL}/api/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
