@@ -26,6 +26,7 @@ export const maxDuration = 60;
 
 const PC_VIEWPORT = { width: 1280, height: 800 } as const;
 const MOBILE_VIEWPORT = { width: 390, height: 844, isMobile: true } as const;
+const NARROW_MOBILE_WIDTH = 320;
 const NETWORK_IDLE_TIMEOUT_MS = 30_000;
 const MAX_PAGE_HEIGHT_PC = 5_000;
 const MAX_PAGE_HEIGHT_MOBILE = 10_000;
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
 
     // --- PC版スクリーンショット ---
-    const pcBase64 = await captureScreenshot(
+    const pc = await captureScreenshot(
       browser,
       html,
       PC_VIEWPORT,
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     console.log("[screenshot] PC screenshot captured");
 
     // --- スマホ版スクリーンショット ---
-    const mobileBase64 = await captureScreenshot(
+    const mobile = await captureScreenshot(
       browser,
       html,
       MOBILE_VIEWPORT,
@@ -132,8 +133,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
     console.log("[screenshot] Mobile screenshot captured");
 
+    const layoutWarnings: string[] = [];
+    if (pc.layoutIssue) layoutWarnings.push("パソコン表示で文字の折り返しやはみ出しが見つかりました。公開前に表示をご確認ください。");
+    if (mobile.layoutIssue) layoutWarnings.push("スマートフォン表示で文字の折り返しやはみ出しが見つかりました。公開前に表示をご確認ください。");
     return NextResponse.json(
-      { pcImage: pcBase64, mobileImage: mobileBase64 },
+      { pcImage: pc.image, mobileImage: mobile.image, layoutWarnings },
       { status: 200 }
     );
   } catch (error: unknown) {
@@ -155,12 +159,33 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 type ViewportOptions = typeof PC_VIEWPORT | typeof MOBILE_VIEWPORT;
 
+function hasLayoutIssue(): boolean {
+  const documentWidth = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > documentWidth + 1) return true;
+
+  const range = document.createRange();
+  for (const part of document.querySelectorAll<HTMLElement>(".phrase")) {
+    const rect = part.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    const container = part.closest("h1, h2, p, li, .button, .brand")?.getBoundingClientRect();
+    const left = Math.max(0, container?.left ?? 0);
+    const right = Math.min(documentWidth, container?.right ?? documentWidth);
+    if (rect.left < left - 1 || rect.right > right + 1) return true;
+
+    range.selectNodeContents(part);
+    const lines = Array.from(range.getClientRects(), (box) => box.width > 0 ? box.top : null)
+      .filter((top): top is number => top !== null);
+    if (lines.length > 1 && Math.max(...lines) - Math.min(...lines) > rect.height / 3) return true;
+  }
+  return false;
+}
+
 async function captureScreenshot(
   browser: Browser,
   html: string,
   viewport: ViewportOptions,
   maxHeight: number
-): Promise<string> {
+): Promise<{ image: string; layoutIssue: boolean }> {
   const page = await browser.newPage();
 
   try {
@@ -190,6 +215,17 @@ async function captureScreenshot(
     // 追加の安全マージン（フォントレンダリングが反映されるまで）
     await new Promise((resolve) => setTimeout(resolve, 500));
 
+    const hasGeneratedLayout = await page.evaluate(() => Boolean(document.getElementById("oneflash-site-layout")));
+    let layoutIssue = false;
+    if (hasGeneratedLayout) {
+      layoutIssue = await page.evaluate(hasLayoutIssue);
+      if ("isMobile" in viewport && !layoutIssue) {
+        await page.setViewport({ ...viewport, width: NARROW_MOBILE_WIDTH });
+        layoutIssue = await page.evaluate(hasLayoutIssue);
+        await page.setViewport(viewport);
+      }
+    }
+
     const pageHeight = await page.evaluate(
       (mh: number) =>
         Math.min(document.documentElement.scrollHeight, mh),
@@ -206,7 +242,7 @@ async function captureScreenshot(
       },
     });
 
-    return `data:image/png;base64,${Buffer.from(screenshot).toString("base64")}`;
+    return { image: `data:image/png;base64,${Buffer.from(screenshot).toString("base64")}`, layoutIssue };
   } finally {
     await page.close();
   }

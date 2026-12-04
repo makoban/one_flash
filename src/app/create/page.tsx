@@ -535,12 +535,13 @@ async function generateAndScreenshot(
       throw new Error(errorData.error ?? "スクリーンショットの取得に失敗しました");
     }
 
-    const { pcImage, mobileImage } = (await screenshotResponse.json()) as {
+    const { pcImage, mobileImage, layoutWarnings } = (await screenshotResponse.json()) as {
       pcImage: string;
       mobileImage: string;
+      layoutWarnings?: string[];
     };
 
-    return { pcImage, mobileImage, html, warnings: warnings ?? [] };
+    return { pcImage, mobileImage, html, warnings: [...(warnings ?? []), ...(layoutWarnings ?? [])] };
   } catch (error) {
     console.warn("[create] screenshot failed, falling back to HTML preview:", error);
     return {
