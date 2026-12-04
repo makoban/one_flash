@@ -44,7 +44,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 function GuideText({ text }: { text: string }) {
-  return <span dangerouslySetInnerHTML={{ __html: phraseHtml(text) }} />;
+  return <span dangerouslySetInnerHTML={{ __html: phraseHtml(text, 14) }} />;
 }
 
 export default async function IndustryExample(props: Props) {
