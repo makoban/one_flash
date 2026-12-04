@@ -37,6 +37,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       {
         status: "complete",
         html: job.result.html,
+        checkoutProof: job.result.checkoutProof,
         warnings: job.result.warnings,
         meta: job.result.meta,
       },

@@ -1,0 +1,15 @@
+.opf-transaction{background:#f6f3e8;color:#18352b;min-height:100svh;padding:28px 16px;display:grid;place-items:center;line-break:strict;word-break:normal}
+.opf-transaction-card{width:min(100%,600px);min-width:0;background:#fffdf7;border:1px solid #c9d2c4;padding:24px;display:grid;gap:16px}
+.opf-transaction-brand{font-size:16px;font-weight:750;text-decoration:none;width:fit-content}
+.opf-transaction h1{font-size:clamp(24px,4vw,36px);line-height:1.25;font-weight:750;margin:0;text-wrap:balance}
+.opf-transaction p{margin:0;font-size:15px;line-height:1.75;overflow-wrap:normal;text-wrap:pretty}
+.opf-transaction form,.opf-transaction label{display:grid;gap:9px;min-width:0}
+.opf-transaction input{width:100%;min-width:0;max-width:100%;padding:11px;border:1px solid #85988a;background:white;color:#18352b}
+.opf-transaction-primary,.opf-transaction-secondary{display:inline-flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-height:44px;padding:9px 13px;border:1px solid #2b5546;text-align:center;font-weight:700;font-size:14px;line-height:1.4;text-decoration:none}
+.opf-transaction-primary{color:#fffdf7;background:#224638}.opf-transaction-secondary{color:#18352b;background:transparent}
+.opf-transaction-actions{display:flex;flex-wrap:wrap;gap:8px}
+.opf-transaction-support,.opf-transaction-url{text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.opf-transaction-url{overflow-wrap:anywhere}
+.opf-transaction strong{white-space:nowrap}
+.opf-transaction [role="alert"]{color:#862c26}
+.opf-transaction :focus-visible{outline:2px solid #28865e;outline-offset:3px}

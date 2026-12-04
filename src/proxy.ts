@@ -23,6 +23,7 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
   // ジョブ開始も同期生成と同等に制限（ポーリング用の /api/generate-job-status は制限しない）
   "/api/generate-job": { windowMs: 60_000, maxRequests: 5 },
   "/api/create-checkout-session": { windowMs: 60_000, maxRequests: 3 },
+  "/api/billing-portal": { windowMs: 60_000, maxRequests: 5 },
   "/api/revise": { windowMs: 60_000, maxRequests: 5 },
   // パスワード総当たり防止（正規の編集ログイン/再公開は数回で足りる）
   "/api/verify": { windowMs: 60_000, maxRequests: 10 },
@@ -55,7 +56,7 @@ setInterval(() => {
 // ---------------------------------------------------------------------------
 
 // These endpoints also serve existing customers during the intake pause.
-const existingCustomerPaths = new Set(["/api/revise", "/api/verify", "/api/publish"]);
+const existingCustomerPaths = new Set(["/api/revise", "/api/verify", "/api/publish", "/api/billing-portal"]);
 
 export function proxy(request: NextRequest): NextResponse | undefined {
   const pathname = request.nextUrl.pathname;
@@ -116,6 +117,7 @@ export const config = {
     "/api/generate-job",
     "/api/moderate",
     "/api/create-checkout-session",
+    "/api/billing-portal",
     "/api/revise",
     "/api/verify",
     "/api/publish",

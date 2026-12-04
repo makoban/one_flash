@@ -21,6 +21,7 @@ export interface GenerationProgress {
 
 export interface GenerateHtmlResult {
   html: string;
+  checkoutProof?: string;
   warnings: string[];
 }
 
@@ -147,6 +148,7 @@ async function runJobAttempt(
         const payload = await readJsonOrNull<{
           status?: unknown;
           html?: unknown;
+          checkoutProof?: string;
           warnings?: unknown;
           error?: unknown;
           retryable?: unknown;
@@ -155,7 +157,7 @@ async function runJobAttempt(
         if (payload?.status === "complete" && typeof payload.html === "string" && payload.html.trim()) {
           return {
             kind: "success",
-            result: { html: payload.html, warnings: filterWarnings(payload.warnings) },
+            result: { html: payload.html, checkoutProof: payload.checkoutProof, warnings: filterWarnings(payload.warnings) },
           };
         }
         if (payload?.status === "error") {
@@ -207,10 +209,10 @@ async function generateSiteHtmlLegacy(
 
     if (response) {
       if (response.ok) {
-        const payload = await readJsonOrNull<{ html?: unknown; warnings?: unknown }>(response);
+        const payload = await readJsonOrNull<{ html?: unknown; checkoutProof?: string; warnings?: unknown }>(response);
         const html = typeof payload?.html === "string" ? payload.html : "";
         if (html.trim().length > 0) {
-          return { html, warnings: filterWarnings(payload?.warnings) };
+          return { html, checkoutProof: payload?.checkoutProof, warnings: filterWarnings(payload?.warnings) };
         }
         // 200 なのにボディが読めない（iOS Safari の通信切断など）→ リトライ
         generateErrorData = {

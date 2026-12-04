@@ -19,10 +19,18 @@ declare global {
 
 export default function ConversionTracker() {
   useEffect(() => {
+    const checkoutSessionId = new URLSearchParams(window.location.search).get("session_id");
+    if (!checkoutSessionId) return;
+    const key = `opf-purchase-tracked:${checkoutSessionId}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch { /* Stripe's transaction identifier still allows deduplication. */ }
     if (typeof window.gtag === "function") {
       // GA4 イベント
       window.gtag("event", "purchase", {
         currency: "JPY",
+        transaction_id: checkoutSessionId,
         value: 3980,
         items: [{ item_name: "OnePage-Flash 初期制作", price: 3980, quantity: 1 }],
       });
@@ -33,13 +41,13 @@ export default function ConversionTracker() {
       if (awId && awLabel) {
         window.gtag("event", "conversion", {
           send_to: `${awId}/${awLabel}`,
+          transaction_id: checkoutSessionId,
           value: 3980,
           currency: "JPY",
         });
       }
     }
 
-    const checkoutSessionId = new URLSearchParams(window.location.search).get("session_id");
     trackXPixelEvent(process.env.NEXT_PUBLIC_X_EVENT_PURCHASE_ID, {
       value: 3980,
       currency: "JPY",

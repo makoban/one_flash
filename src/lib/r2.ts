@@ -1,3 +1,5 @@
+import { escapeHtml } from "./site-content";
+
 /**
  * R2 操作モジュール（Worker API 経由）
  *
@@ -165,7 +167,9 @@ export async function deleteDraftHTML(draftId: string): Promise<void> {
  */
 export async function deactivateSite(slug: string, siteName: string): Promise<void> {
   // 現在の HTML を取得してバックアップ
+  const unavailableHtml = buildUnavailablePage(siteName);
   const currentHtml = await getSiteHTML(slug);
+  if (!currentHtml || currentHtml === unavailableHtml || currentHtml.includes("<!-- oneflash-unavailable -->")) return;
   if (currentHtml) {
     // DB にバックアップを試行
     const dbResult = await tryDbQuery(
@@ -176,15 +180,12 @@ export async function deactivateSite(slug: string, siteName: string): Promise<vo
     );
     if (!dbResult) {
       // R2 フォールバック: _backups/ に保存
-      await workerFetch("/_api/update-html", {
-        subdomain: `_backups/${slug}`,
-        html: currentHtml,
-      }).catch((err: unknown) => console.warn("[r2] Backup to R2 failed:", err));
+      const response = await workerFetch("/_api/update-html", { subdomain: `_backups/${slug}`, html: currentHtml });
+      if (!response.ok) throw new Error(`Site backup HTTP ${response.status}`);
     }
   }
 
   // 非公開ページに差し替え
-  const unavailableHtml = buildUnavailablePage(siteName);
   await uploadSiteHTML(slug, unavailableHtml);
 }
 
@@ -217,11 +218,12 @@ export async function reactivateSite(slug: string): Promise<boolean> {
 
 function buildUnavailablePage(siteName: string): string {
   return `<!DOCTYPE html>
+<!-- oneflash-unavailable -->
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${siteName} - 現在非公開</title>
+  <title>${escapeHtml(siteName)} - 現在非公開</title>
   <style>
     body { font-family: sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f8f9fa; color: #333; }
     .container { text-align: center; padding: 40px; }
@@ -232,7 +234,7 @@ function buildUnavailablePage(siteName: string): string {
 <body>
   <div class="container">
     <h1>このサイトは現在非公開です</h1>
-    <p>「${siteName}」は現在ご利用いただけません。</p>
+    <p>「${escapeHtml(siteName)}」は現在ご利用いただけません。</p>
     <p style="margin-top:2rem;font-size:0.75rem;color:#999;">Powered by OnePage-Flash</p>
   </div>
 </body>

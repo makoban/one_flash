@@ -42,6 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       {
         html: result.html,
+        checkoutProof: result.checkoutProof,
         moderation: result.moderation,
         warnings: result.warnings,
         meta: result.meta,

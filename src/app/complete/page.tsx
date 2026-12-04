@@ -1,255 +1,73 @@
-/**
- * /complete ページ
- *
- * Stripe 決済完了後のサンクスページ。
- * session_id クエリパラメータからサイト公開状態をポーリングし、
- * 公開完了後にURLを表示する。
- */
-
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ConversionTracker from "@/components/ConversionTracker";
+import "../transaction.css";
 
-interface SiteStatus {
-  status: "pending" | "complete" | "error";
-  subdomain?: string;
-  publicUrl?: string;
-  workerUrl?: string;
-  siteName?: string;
-  message?: string;
-  error?: string;
-}
+type Status = "checking" | "awaiting_payment" | "publishing" | "complete" | "unavailable" | "inactive" | "retry";
+interface SiteStatus { status: Status; publicUrl?: string; siteName?: string }
 
 function CompleteContent() {
-  const searchParams = useSearchParams();
-  const sessionId = searchParams.get("session_id");
-  const [siteStatus, setSiteStatus] = useState<SiteStatus | null>(null);
-  const [pollCount, setPollCount] = useState(0);
-
-  const checkStatus = useCallback(async () => {
-    if (!sessionId) return;
-    try {
-      const res = await fetch(`/api/check-site-status?session_id=${sessionId}`);
-      const data: SiteStatus = await res.json();
-      setSiteStatus(data);
-      return data.status;
-    } catch {
-      return "error";
-    }
-  }, [sessionId]);
+  const sessionId = useSearchParams().get("session_id");
+  const [result, setResult] = useState<SiteStatus>({ status: "checking" });
+  const [timedOut, setTimedOut] = useState(false);
+  const [recheck, setRecheck] = useState(0);
 
   useEffect(() => {
     if (!sessionId) return;
-
-    // 初回チェック
-    checkStatus();
-
-    // 5秒ごとにポーリング（最大60回 = 5分）
-    const interval = setInterval(async () => {
-      setPollCount((prev) => prev + 1);
-      const status = await checkStatus();
-      if (status === "complete" || pollCount >= 60) {
-        clearInterval(interval);
+    const controller = new AbortController();
+    let next: ReturnType<typeof setTimeout>;
+    let count = 0;
+    async function check() {
+      const params = new URLSearchParams({ session_id: sessionId ?? "" });
+      let current: SiteStatus = { status: "retry" };
+      try {
+        const response = await fetch(`/api/check-site-status?${params}`, { signal: controller.signal, cache: "no-store" });
+        current = await response.json() as SiteStatus;
+      } catch { /* The next check can recover from a temporary connection issue. */ }
+      if (controller.signal.aborted) return;
+      setResult(current);
+      if (current.status === "complete") {
+        try { sessionStorage.removeItem("oneflash-checkout-preview"); } catch { /* Storage is optional. */ }
       }
-    }, 5000);
+      if (["complete", "unavailable", "inactive"].includes(current.status)) return;
+      if (++count >= 60) setTimedOut(true);
+      else next = setTimeout(check, 5000);
+    }
+    void check();
+    return () => { controller.abort(); clearTimeout(next); };
+  }, [sessionId, recheck]);
 
-    return () => clearInterval(interval);
-  }, [sessionId, checkStatus, pollCount]);
+  const status = sessionId ? result.status : "unavailable";
+  const paid = status === "publishing" || status === "complete";
+  const complete = status === "complete" && result.publicUrl;
+  const title = complete ? "ホームページを公開しました" : status === "publishing" ? "お支払いを確認しました" :
+    status === "inactive" ? "現在サイトは非公開です" : status === "unavailable" ? "お申し込みを確認できません" : "お申し込み状況を確認しています";
 
-  const isComplete = siteStatus?.status === "complete" && siteStatus.publicUrl;
-
-  return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 flex items-center justify-center px-4">
-      <ConversionTracker />
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-        {/* 成功アイコン */}
-        <div
-          className={`w-16 h-16 ${isComplete ? "bg-green-100" : "bg-green-100"} rounded-full flex items-center justify-center mx-auto mb-6`}
-        >
-          <svg
-            className="w-8 h-8 text-green-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-        </div>
-
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          お支払いありがとうございます
-        </h1>
-
-        <p className="text-gray-600 mb-6">
-          サブスクリプション登録が完了しました。
-          {isComplete
-            ? "ホームページが公開されました！"
-            : "ただいまホームページを公開しています..."}
-        </p>
-
-        <div className="bg-gray-50 rounded-xl p-4 mb-4 text-left">
-          <p className="text-xs text-gray-500 mb-1">お支払い内容</p>
-          <p className="text-sm text-gray-700">
-            初期制作費: <strong>3,980円（税込）</strong>
-          </p>
-          <p className="text-sm text-gray-700">
-            月額利用料: <strong>480円/月（税込）</strong>（初月無料・以降自動更新）
-          </p>
-        </div>
-
-        {/* 公開完了 or 生成中 */}
-        {isComplete ? (
-          <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
-            <div className="flex items-center justify-center gap-2 mb-3">
-              <svg
-                className="w-5 h-5 text-green-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <span className="text-sm font-bold text-green-700">
-                公開完了！
-              </span>
-            </div>
-            <a
-              href={siteStatus.workerUrl ?? siteStatus.publicUrl!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full py-3 px-4 bg-green-600 text-white rounded-xl font-bold text-sm hover:bg-green-700 transition-colors mb-2"
-            >
-              あなたのサイトを見る
-            </a>
-            <p className="text-xs text-green-600 break-all">
-              {siteStatus.workerUrl ?? siteStatus.publicUrl}
-            </p>
-          </div>
-        ) : (
-          <div className="bg-indigo-50 rounded-xl p-4 mb-6">
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <svg
-                className="w-4 h-4 text-indigo-500 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
-              </svg>
-              <span className="text-sm font-medium text-indigo-700">
-                公開処理中...
-              </span>
-            </div>
-            <p className="text-xs text-indigo-600">
-              通常1〜3分で完成します（自動で更新されます）
-            </p>
-          </div>
-        )}
-
-        {/* 次のステップ */}
-        <div className="text-left space-y-3">
-          <h2 className="text-sm font-semibold text-gray-700">次のステップ</h2>
-          {isComplete ? (
-            <>
-              <StepItem index={1} done>
-                サイトが公開されました
-              </StepItem>
-              <StepItem index={2}>
-                登録メールアドレスに完成通知が届きます
-              </StepItem>
-              <StepItem index={3}>
-                修正が必要な場合はメール内の修正用URLからご依頼ください
-              </StepItem>
-            </>
-          ) : (
-            <>
-              <StepItem index={1}>
-                登録メールアドレスに完成通知が届きます
-              </StepItem>
-              <StepItem index={2}>
-                メール内のURLからサイトを確認できます
-              </StepItem>
-              <StepItem index={3}>
-                修正が必要な場合はメール内の修正用URLからご依頼ください
-              </StepItem>
-            </>
-          )}
-        </div>
-
-        <a
-          href="/"
-          className="mt-8 inline-block text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
-        >
-          トップページに戻る
-        </a>
-      </div>
-    </main>
-  );
-}
-
-function StepItem({
-  index,
-  done,
-  children,
-}: {
-  index: number;
-  done?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span
-        className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 ${
-          done
-            ? "bg-green-100 text-green-600"
-            : "bg-indigo-100 text-indigo-600"
-        }`}
-      >
-        {done ? (
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-          </svg>
-        ) : (
-          index
-        )}
-      </span>
-      <span className={`text-sm ${done ? "text-green-700 font-medium" : "text-gray-600"}`}>
-        {children}
-      </span>
+  return <main className="opf-transaction"><div className="opf-transaction-card">
+    {complete && <ConversionTracker />}
+    <Link href="/" className="opf-transaction-brand">OnePage-Flash</Link>
+    <h1>{title}</h1>
+    {complete ? <>
+      {result.siteName && <p>{result.siteName}</p>}
+      <a href={result.publicUrl} className="opf-transaction-url">{result.publicUrl}</a>
+      <p>公開URLと修正用リンクを、ご登録のメールアドレスにお送りします。</p>
+    </> : timedOut ? <p>確認に時間がかかっています。お支払い済みの場合は、公開後にメールでご案内します。</p> :
+      <p role="status">{status === "publishing" ? "ページを公開しています。状況は自動で更新されます。" :
+        status === "inactive" ? "ご契約の状態は契約管理からご確認いただけます。" :
+        status === "unavailable" ? "お支払い後はStripeの完了画面からお戻りください。" : "決済の結果を確認中です。この画面は自動で更新されます。"}</p>}
+    {paid && <p>初期制作費 <strong>3,980円（税込）</strong>。月額利用料 <strong>480円（税込）</strong>は初回の無料期間終了後に発生します。</p>}
+    <div className="opf-transaction-actions">
+      {complete && <a href={result.publicUrl} className="opf-transaction-primary">公開したホームページを開く</a>}
+      {timedOut && !complete && <button type="button" className="opf-transaction-primary" onClick={() => { setTimedOut(false); setRecheck((value) => value + 1); }}>状況をもう一度確認する</button>}
+      <a className="opf-transaction-secondary" href="/manage">ご契約を管理する</a>
     </div>
-  );
+    <a className="opf-transaction-support" href="mailto:info@bantex.jp">お困りの場合のお問い合わせ</a>
+  </div></main>;
 }
 
 export default function CompletePage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
-      <CompleteContent />
-    </Suspense>
-  );
+  return <Suspense fallback={<main className="opf-transaction"><p>読み込み中です。</p></main>}><CompleteContent /></Suspense>;
 }

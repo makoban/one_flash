@@ -8,6 +8,7 @@
  */
 
 import { Resend } from "resend";
+import { escapeHtml } from "./site-content";
 
 // ---------------------------------------------------------------------------
 // Resend クライアント（遅延初期化: 環境変数未設定でもビルドを通す）
@@ -59,10 +60,11 @@ export async function sendSiteCompletionEmail(params: {
   publicUrl: string;
   revisionUrl: string;
   billingPortalUrl?: string;
+  idempotencyKey?: string;
 }): Promise<void> {
-  const { to, siteName, publicUrl, revisionUrl, billingPortalUrl } = params;
+  const { to, siteName, publicUrl, revisionUrl, billingPortalUrl, idempotencyKey } = params;
 
-  await resend.emails.send({
+  const result = await resend.emails.send({
     from: FROM_EMAIL,
     to,
     subject: `【${SERVICE_NAME}】「${siteName}」が完成しました`,
@@ -72,7 +74,8 @@ export async function sendSiteCompletionEmail(params: {
       revisionUrl,
       billingPortalUrl,
     }),
-  });
+  }, { idempotencyKey });
+  if (result.error) throw new Error(`Completion email failed: ${result.error.name}`);
 }
 
 /**
@@ -143,7 +146,7 @@ function buildSiteCompletionEmailHtml(params: {
 
   <div style="background: #fff; padding: 30px; border: 1px solid #e8e8e8; border-top: none;">
     <p>この度は ${SERVICE_NAME} をご利用いただきありがとうございます。</p>
-    <p>「<strong>${siteName}</strong>」のホームページが完成しました！</p>
+    <p>「<strong>${escapeHtml(siteName)}</strong>」のホームページが完成しました！</p>
 
     <div style="background: #f8f9fa; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
       <p style="margin: 0 0 12px; font-size: 14px; color: #666;">公開URL</p>
@@ -196,7 +199,7 @@ function buildRevisionCompletionEmailHtml(params: {
   </div>
 
   <div style="background: #fff; padding: 30px; border: 1px solid #e8e8e8; border-top: none;">
-    <p>「<strong>${siteName}</strong>」の修正が完了しました。</p>
+    <p>「<strong>${escapeHtml(siteName)}</strong>」の修正が完了しました。</p>
 
     <div style="background: #f8f9fa; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
       <p style="margin: 0 0 12px; font-size: 14px; color: #666;">更新されたサイトを確認する</p>
@@ -269,7 +272,7 @@ function buildPaymentFailureEmailHtml(params: {
   </div>
 
   <div style="background: #fff; padding: 30px; border: 1px solid #e8e8e8; border-top: none;">
-    <p>「<strong>${siteName}</strong>」のお支払いが正常に処理されませんでした。</p>
+    <p>「<strong>${escapeHtml(siteName)}</strong>」のお支払いが正常に処理されませんでした。</p>
 
     <div style="background: #fef5f5; border-left: 4px solid #e74c3c; padding: 16px; margin: 20px 0; border-radius: 0 8px 8px 0;">
       <p style="margin: 0; font-size: 14px;"><strong>現在のサイトは引き続き公開されています。</strong></p>
@@ -320,7 +323,7 @@ export async function sendRenewalReminderEmail(params: {
   </div>
   <div style="background: #fff; padding: 30px; border: 1px solid #e8e8e8; border-top: none;">
     <p>いつも ${SERVICE_NAME} をご利用いただきありがとうございます。</p>
-    <p>「<strong>${siteName}</strong>」のホームページの契約期間が <strong style="color: #e74c3c;">あと${daysRemaining}日</strong> で満了となります。</p>
+    <p>「<strong>${escapeHtml(siteName)}</strong>」のホームページの契約期間が <strong style="color: #e74c3c;">あと${daysRemaining}日</strong> で満了となります。</p>
     <div style="background: #fef5f5; border-left: 4px solid #e74c3c; padding: 16px; margin: 20px 0; border-radius: 0 8px 8px 0;">
       <p style="margin: 0; font-size: 14px;"><strong>契約満了日: ${expiresStr}</strong></p>
       <p style="margin: 8px 0 0; font-size: 13px; color: #666;">期限を過ぎるとホームページが非公開になります。</p>
@@ -338,4 +341,11 @@ export async function sendRenewalReminderEmail(params: {
 </body>
 </html>`.trim(),
   });
+}
+
+export async function sendBillingAccessEmail(to: string, links: Array<{ siteName: string; url: string }>): Promise<void> {
+  const text = ["ご契約の確認や、支払い方法の変更・解約はこちらからお手続きください。リンクは15分間有効です。",
+    ...links.map(({ siteName, url }) => `${siteName}\n${url}`), "OnePage-Flash"].join("\n\n");
+  const result = await resend.emails.send({ from: FROM_EMAIL, to, subject: "【OnePage-Flash】契約管理のご案内", text });
+  if (result.error) throw new Error(`Billing access email failed: ${result.error.name}`);
 }

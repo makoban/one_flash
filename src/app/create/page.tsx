@@ -10,7 +10,7 @@
 
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import CardStepForm from "@/components/CardStepForm";
@@ -39,6 +39,7 @@ interface PreviewData {
   pcImage?: string | null;
   mobileImage?: string | null;
   html: string;
+  checkoutProof?: string;
   warnings?: string[];
   screenshotWarning?: string;
 }
@@ -46,6 +47,7 @@ interface PreviewData {
 interface HistoryEntry {
   id: number;
   previewData: PreviewData;
+  formData: SiteFormData;
   instruction: string;
   timestamp: Date;
 }
@@ -80,6 +82,18 @@ const AVERAGE_GENERATION_SECONDS = 120;
 // ---------------------------------------------------------------------------
 
 const MAX_REGENERATIONS = 6;
+const CHECKOUT_DRAFT_KEY = "oneflash-checkout-preview";
+
+function readCheckoutPreview() {
+  try {
+    const record = JSON.parse(sessionStorage.getItem(CHECKOUT_DRAFT_KEY) ?? "null") as {
+      formData: SiteFormData; preview: PreviewData; attemptId: string;
+    } | null;
+    return record?.formData && record.preview?.html && record.attemptId ? record : null;
+  } catch {
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // メインページコンポーネント
@@ -157,6 +171,7 @@ function CreatePage() {
       const entry: HistoryEntry = {
         id: 1,
         previewData: preview,
+        formData: data,
         instruction: "初回生成",
         timestamp: new Date(),
       };
@@ -199,6 +214,7 @@ function CreatePage() {
         const entry: HistoryEntry = {
           id: prev.length + 1,
           previewData: preview,
+          formData: updatedData,
           instruction: instruction || "再生成",
           timestamp: new Date(),
         };
@@ -223,12 +239,30 @@ function CreatePage() {
     const entry = history.find((h) => h.id === historyId);
     if (entry) {
       setPreviewData(entry.previewData);
+      setFormData(entry.formData);
       setCurrentHistoryIndex(history.indexOf(entry));
     }
   }
 
   // --- 公開 ---
   const [isPublishing, setIsPublishing] = useState(false);
+  const checkoutAttempt = useRef("");
+  const checkoutInProgress = useRef(false);
+  const resumeCheckout = searchParams.get("checkout") === "cancelled";
+  useEffect(() => {
+    if (!resumeCheckout) return;
+    const restore = window.setTimeout(() => {
+      const saved = readCheckoutPreview();
+      if (!saved) return;
+      checkoutAttempt.current = saved.attemptId;
+      setFormData(saved.formData);
+      setPreviewData(saved.preview);
+      setHistory([{ id: 1, formData: saved.formData, previewData: saved.preview, instruction: "保存したプレビュー", timestamp: new Date() }]);
+      setCurrentHistoryIndex(0);
+      setPageState("preview");
+    }, 0);
+    return () => window.clearTimeout(restore);
+  }, [resumeCheckout]);
   const [coconalaOrderId, setCoconalaOrderId] = useState("");
   const [adminPublishResult, setAdminPublishResult] = useState<{
     publicUrl: string;
@@ -302,7 +336,15 @@ function CreatePage() {
       return handleAdminPublish();
     }
 
-    if (!previewData || !formData) return;
+    if (!previewData || !formData || checkoutInProgress.current) return;
+    checkoutInProgress.current = true;
+    checkoutAttempt.current ||= crypto.randomUUID();
+    try {
+      const { html, checkoutProof, warnings } = previewData;
+      sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({ formData, preview: { html, checkoutProof, warnings }, attemptId: checkoutAttempt.current }));
+    } catch (error) {
+      console.warn("[checkout] Could not store preview", error);
+    }
     setError(null);
     setIsPublishing(true);
 
@@ -324,6 +366,8 @@ function CreatePage() {
           html: previewData.html,
           utm,
           sessionId: getSessionId(),
+          attemptId: checkoutAttempt.current,
+          checkoutProof: previewData.checkoutProof,
         }),
       });
 
@@ -348,6 +392,7 @@ function CreatePage() {
         )
       );
       setIsPublishing(false);
+      checkoutInProgress.current = false;
     }
   }
 
@@ -520,7 +565,7 @@ async function generateAndScreenshot(
   onProgress?: (progress: GenerationProgress) => void
 ): Promise<PreviewData> {
   // Step 1: HTML生成（ジョブ方式 + ポーリング。旧サーバーへは自動フォールバック）
-  const { html, warnings } = await generateSiteHtml(data, instruction, onProgress);
+  const { html, warnings, checkoutProof } = await generateSiteHtml(data, instruction, onProgress);
 
   // Step 2: スクリーンショット取得
   try {
@@ -541,13 +586,14 @@ async function generateAndScreenshot(
       layoutWarnings?: string[];
     };
 
-    return { pcImage, mobileImage, html, warnings: [...(warnings ?? []), ...(layoutWarnings ?? [])] };
+    return { pcImage, mobileImage, html, checkoutProof, warnings: [...(warnings ?? []), ...(layoutWarnings ?? [])] };
   } catch (error) {
     console.warn("[create] screenshot failed, falling back to HTML preview:", error);
     return {
       pcImage: null,
       mobileImage: null,
       html,
+      checkoutProof,
       warnings: warnings ?? [],
       screenshotWarning:
         "画面内プレビューで表示しています。サイト生成自体は完了しているため、このまま修正や決済へ進めます。",

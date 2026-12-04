@@ -11,6 +11,8 @@
 
 import { generateHeroImage, generateSiteText, OpenAIRequestError, SITE_TEXT_MODEL } from "@/lib/openai";
 import { readSitePlan, type SitePlan } from "@/lib/site-content";
+import { issueCheckoutProof } from "@/lib/checkout-proof";
+import { checkoutDetails } from "@/lib/checkout-details";
 import { renderSite } from "@/lib/site-renderer";
 import { buildModerationPrompt, parseModerationResponse } from "@/prompts/moderation";
 import { buildGeneratorPrompt } from "@/prompts/generator";
@@ -31,6 +33,7 @@ export const GENERATION_BUSY_MESSAGE =
 
 export interface GenerationResult {
   html: string;
+  checkoutProof?: string;
   moderation: ModerationResponse;
   warnings: string[];
   meta: {
@@ -163,8 +166,10 @@ export async function runGeneration(
   const generationModel = plan ? SITE_TEXT_MODEL : "template";
   console.log(`[generate] Site rendered with ${generationModel}; HTML length:`, html.length);
 
+  const details = checkoutDetails(formData, undefined, undefined);
   return {
     html,
+    checkoutProof: details ? issueCheckoutProof(details.formData, html) : undefined,
     moderation,
     warnings,
     meta: {

@@ -1,67 +1,34 @@
-/**
- * API Route: GET /api/check-site-status?session_id=cs_xxx
- *
- * Stripe Checkout Session ID からサイトの公開状態を確認する。
- * /complete ページからポーリングで呼び出される。
- */
-
+import { env } from "node:process";
 import { NextRequest, NextResponse } from "next/server";
+import { checkoutIsPaid, getCheckoutSite } from "@/lib/checkout-publication";
+import { isOnePageFlashCheckoutMetadata } from "@/lib/stripe-checkout-ownership.mjs";
+import { ensureTablesExist } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 
-export const runtime = "nodejs";
+const headers = { "Cache-Control": "no-store" };
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const sessionId = request.nextUrl.searchParams.get("session_id");
-  if (!sessionId) {
-    return NextResponse.json({ error: "session_id is required" }, { status: 400 });
+  if (!sessionId || !/^cs_(?:test|live)_[A-Za-z0-9]+$/u.test(sessionId)) {
+    return NextResponse.json({ status: "unavailable" }, { status: 400, headers });
   }
-
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-
-    const subdomain = session.metadata?.subdomain;
-    if (!subdomain) {
-      return NextResponse.json({ status: "pending", message: "Waiting for processing..." });
+    if (!isOnePageFlashCheckoutMetadata(session.metadata) || session.status === "expired") {
+      return NextResponse.json({ status: "unavailable" }, { status: 404, headers });
     }
-
-    // Worker URL でサイトにアクセスして公開状態を確認
-    const workerUrl = process.env.WORKER_URL;
-    if (!workerUrl) {
-      return NextResponse.json({
-        status: "complete",
-        subdomain,
-        publicUrl: null,
-        message: "WORKER_URL not configured",
-      });
+    if (!checkoutIsPaid(session)) return NextResponse.json({ status: "awaiting_payment" }, { headers });
+    await ensureTablesExist();
+    const site = await getCheckoutSite(session);
+    if (site?.is_published && !site.is_active) return NextResponse.json({ status: "inactive" }, { headers });
+    if (!site?.is_published) return NextResponse.json({ status: "publishing" }, { headers });
+    const siteUrl = env.WORKER_URL ? `${env.WORKER_URL}/s/${site.subdomain}` : `https://${site.subdomain}.${env.SITE_DOMAIN ?? "oneflash.net"}`;
+    return NextResponse.json({ status: "complete", publicUrl: siteUrl, siteName: site.site_name ?? "" }, { headers });
+  } catch (error) {
+    if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 404) {
+      return NextResponse.json({ status: "unavailable" }, { status: 404, headers });
     }
-
-    const siteUrl = `${workerUrl}/s/${subdomain}`;
-    try {
-      const res = await fetch(siteUrl, { method: "HEAD" });
-      if (res.ok) {
-        // サイトの公開ドメインURL
-        const siteDomain = process.env.SITE_DOMAIN ?? "oneflash.net";
-        const publicUrl = `https://${subdomain}.${siteDomain}`;
-
-        return NextResponse.json({
-          status: "complete",
-          subdomain,
-          publicUrl,
-          workerUrl: siteUrl,
-          siteName: session.metadata?.siteName ?? "",
-        });
-      }
-    } catch {
-      // Worker unreachable, fall through
-    }
-
-    return NextResponse.json({
-      status: "pending",
-      subdomain,
-      message: "Site is being published...",
-    });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[check-site-status] Request failed", error);
+    return NextResponse.json({ status: "retry" }, { status: 503, headers });
   }
 }

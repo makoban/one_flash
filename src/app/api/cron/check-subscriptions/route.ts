@@ -27,6 +27,7 @@ import {
   updateSubscriptionStatus,
   updateSiteIsActive,
 } from "@/lib/db";
+import { billingPeriod } from "@/lib/checkout-details";
 import { deactivateSite, reactivateSite } from "@/lib/r2";
 import { notifySlack } from "@/lib/slack";
 import { sendRenewalReminderEmail } from "@/lib/email";
@@ -108,6 +109,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     await ensureTablesExist();
+    await query("DELETE FROM opf_drafts WHERE expires_at < NOW() AND metadata ? 'formData'");
   } catch (err) {
     console.error("[cron/check-subscriptions] Failed to ensure tables:", err);
   }
@@ -251,13 +253,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           );
 
           // period情報も同期
-          const subData = stripeSub as unknown as Record<string, unknown>;
-          const periodStart = typeof subData.current_period_start === "number"
-            ? new Date((subData.current_period_start as number) * 1000)
-            : null;
-          const periodEnd = typeof subData.current_period_end === "number"
-            ? new Date((subData.current_period_end as number) * 1000)
-            : null;
+          const { currentPeriodStart: periodStart, currentPeriodEnd: periodEnd } = billingPeriod(stripeSub);
 
           if (periodStart && periodEnd) {
             await query(
@@ -365,13 +361,8 @@ async function deactivateAndUpdate(
   stripeStatus: string,
   result: BatchResult
 ): Promise<void> {
-  // DB: is_active = false
+  await deactivateSite(site.subdomain, site.site_name ?? "");
   await updateSiteIsActive(site.subdomain, false);
-
-  // R2: HTMLバックアップ → 非公開ページ差替え
-  await deactivateSite(site.subdomain, site.site_name ?? "").catch((err: unknown) =>
-    console.error(`[cron/check-subscriptions] deactivateSite error for ${site.subdomain}:`, err)
-  );
 
   result.deactivated.push(`${site.subdomain} (${stripeStatus})`);
   console.log(
