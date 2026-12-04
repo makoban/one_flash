@@ -1,6 +1,7 @@
 import { env } from "node:process";
 import { NextRequest, NextResponse } from "next/server";
 import { stripe, INITIAL_FEE, MONTHLY_FEE, CURRENCY } from "@/lib/stripe";
+import { TRIAL_DAYS } from "@/lib/oneflash-offer";
 import { ONEPAGE_FLASH_CHECKOUT_APP } from "@/lib/stripe-checkout-ownership.mjs";
 import { ensureTablesExist, query } from "@/lib/db";
 import { checkoutDetails, checkoutDraftId, CHECKOUT_VERSION } from "@/lib/checkout-details";
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         },
       ],
       mode: "subscription",
-      subscription_data: { trial_period_days: 30, metadata: { app: ONEPAGE_FLASH_CHECKOUT_APP } },
+      subscription_data: { trial_period_days: TRIAL_DAYS, metadata: { app: ONEPAGE_FLASH_CHECKOUT_APP } },
       success_url: `${appUrl}/complete?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/create?checkout=cancelled`,
       customer_email: input.email,
