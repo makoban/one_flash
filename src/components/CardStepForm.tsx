@@ -10,7 +10,7 @@
  *   Q3: 伝えたいこと (description)
  *   Q4: 問い合わせ先 (contactInfo)
  *   Q5: サイトの雰囲気 (colorTheme)
- *   Q6: サブドメイン + メールアドレス (subdomain / email)
+ *   Q6: メールアドレス (公開用のサブドメインは自動設定)
  */
 
 "use client";
