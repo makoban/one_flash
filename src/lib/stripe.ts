@@ -31,15 +31,4 @@ export const stripe = new Proxy({} as Stripe, {
   },
 });
 
-// ---------------------------------------------------------------------------
-// 定数
-// ---------------------------------------------------------------------------
-
-/** 初期制作費（日本円・税込） - 一回のみ */
-export const INITIAL_FEE = 3980;
-
-/** 月額利用料（日本円・税込） - 毎月（初月無料: trial_period_days で制御） */
-export const MONTHLY_FEE = 480;
-
-/** Stripe に設定する通貨コード */
-export const CURRENCY = "jpy";
+export { INITIAL_FEE, MONTHLY_FEE, CURRENCY } from "./oneflash-offer";

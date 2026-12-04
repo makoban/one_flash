@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { BRAND, ORIGIN } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,50 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "格安ホームページ制作 | OnePage-Flash 初期3,980円",
-  description: "お店や小さな事業のホームページ制作。6つの質問から、サービス内容や料金、営業時間、予約先が伝わる1ページを作ります。プレビュー無料。初期3,980円、月額480円（税込・初月無料）。",
-  keywords: [
-    "HP制作 格安",
-    "ホームページ 激安",
-    "ホームページ制作 格安",
-    "格安 ホームページ制作",
-    "LP制作 格安",
-    "ホームページ 3980円",
-    "安いホームページ制作",
-    "1ページ ホームページ制作",
-    "AI ホームページ制作",
-    "OnePage-Flash",
-  ],
-  metadataBase: new URL("https://oneflash.bantex.jp"),
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    type: "website",
-    url: "https://oneflash.bantex.jp",
-    title: "格安ホームページ制作 | OnePage-Flash 初期3,980円",
-    description: "お店や小さな事業のホームページ制作。6つの質問から、サービス内容や料金、営業時間、予約先が伝わる1ページを作ります。プレビュー無料。初期3,980円、月額480円（税込・初月無料）。",
-    images: [
-      {
-        url: "/refresh/hero-impact-og.jpg",
-        width: 1200,
-        height: 675,
-        alt: "お店のHP、つくろう。OnePage-Flash 初期3,980円（税込）の広告と花店の作例",
-      },
-    ],
-    siteName: "OnePage-Flash",
-    locale: "ja_JP",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "格安ホームページ制作 | OnePage-Flash 初期3,980円",
-    description: "お店や小さな事業のホームページ制作。6つの質問から、サービス内容や料金、営業時間、予約先が伝わる1ページを作ります。プレビュー無料。初期3,980円、月額480円（税込・初月無料）。",
-    images: ["/refresh/hero-impact-og.jpg"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  title: BRAND,
+  metadataBase: new URL(ORIGIN),
   verification: {
     google: "fE7Fgs6Lf_Fhpw_e3lkJZUnR_EyknArr9uVxzGZcj50",
   },

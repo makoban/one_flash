@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/tokushoho" },
   title: "特定商取引法に基づく表記 - OnePage-Flash",
 };
 
