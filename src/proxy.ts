@@ -1,11 +1,13 @@
 /**
- * Next.js Middleware: APIレート制限
+ * Next.js Proxy: 新規受付の工事中表示とAPIレート制限
  *
  * in-memory Map ベース（Render 単一インスタンス対応）
  * サーバー再起動でリセットされるが、単一インスタンスなら十分。
  */
 
+import { env } from "node:process";
 import { NextRequest, NextResponse } from "next/server";
+import { maintenanceResponse } from "./lib/intake-maintenance";
 
 // ---------------------------------------------------------------------------
 // レート制限設定
@@ -52,8 +54,15 @@ setInterval(() => {
 // Middleware
 // ---------------------------------------------------------------------------
 
-export function middleware(request: NextRequest): NextResponse | undefined {
+// These endpoints also serve existing customers during the intake pause.
+const existingCustomerPaths = new Set(["/api/revise", "/api/verify", "/api/publish"]);
+
+export function proxy(request: NextRequest): NextResponse | undefined {
   const pathname = request.nextUrl.pathname;
+  if (env.ONEFLASH_ACCEPTING_NEW_SITES !== "true" && !existingCustomerPaths.has(pathname)) {
+    return maintenanceResponse(request);
+  }
+
   const config = RATE_LIMITS[pathname];
 
   if (!config) return undefined;
@@ -97,5 +106,20 @@ export function middleware(request: NextRequest): NextResponse | undefined {
 }
 
 export const config = {
-  matcher: ["/api/generate", "/api/generate-job", "/api/create-checkout-session", "/api/revise", "/api/verify", "/api/publish"],
+  matcher: [
+    "/",
+    "/start/:path*",
+    "/create/:path*",
+    "/preview/:path*",
+    "/theme-samples.html",
+    "/refresh/flower.html",
+    "/refresh/cafe.html",
+    "/api/generate",
+    "/api/generate-job",
+    "/api/moderate",
+    "/api/create-checkout-session",
+    "/api/revise",
+    "/api/verify",
+    "/api/publish",
+  ],
 };
