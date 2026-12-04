@@ -78,7 +78,7 @@ export default async function IndustryExample(props: Props) {
 
         <div className="opf-guide-intro">
           <div>
-            <h1><GuideText text={guide.title} /></h1>
+            <h1>{guide.title.split(/(?<=・)/u).map((part) => <GuideText key={part} text={part} />)}</h1>
             <p><GuideText text={guide.introduction} /></p>
             <a className="opf-btn" href={`/refresh/${slug}.html`}>完成ページを見る <span aria-hidden="true">↗</span></a>
           </div>
