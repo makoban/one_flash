@@ -7,6 +7,7 @@ import UtmCapture from "@/components/UtmCapture";
 import { industryGuides, industrySlugs, type IndustrySlug } from "@/lib/industry-guides";
 import { TRIAL_DAYS, initialPrice, monthlyPrice } from "@/lib/oneflash-offer";
 import { BRAND, OPERATOR, ORIGIN, publicPageMetadata } from "@/lib/seo";
+import { phraseHtml } from "@/lib/site-content";
 import { SITE_EXAMPLES } from "@/lib/site-examples";
 import { PreviewLink } from "./PreviewLink";
 import "../../landing.css";
@@ -42,6 +43,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   );
 }
 
+function GuideText({ text }: { text: string }) {
+  return <span dangerouslySetInnerHTML={{ __html: phraseHtml(text) }} />;
+}
+
 export default async function IndustryExample(props: Props) {
   const slug = await getIndustry(props);
   const guide = industryGuides[slug];
@@ -73,8 +78,8 @@ export default async function IndustryExample(props: Props) {
 
         <div className="opf-guide-intro">
           <div>
-            <h1>{guide.title}</h1>
-            <p>{guide.introduction}</p>
+            <h1><GuideText text={guide.title} /></h1>
+            <p><GuideText text={guide.introduction} /></p>
             <a className="opf-btn" href={`/refresh/${slug}.html`}>完成ページを見る <span aria-hidden="true">↗</span></a>
           </div>
           <figure>
@@ -96,21 +101,21 @@ export default async function IndustryExample(props: Props) {
             <h2>ホームページに載せたい情報</h2>
             <dl className="opf-guide-checklist">
               {guide.checklist.map(({ title, detail }) => (
-                <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>
+                <div key={title}><dt>{title}</dt><dd><GuideText text={detail} /></dd></div>
               ))}
             </dl>
           </section>
 
           <section className="opf-guide-sample">
             <h2>フォームに書く内容の例</h2>
-            <ul>{guide.sampleInput.map((line) => <li key={line}>{line}</li>)}</ul>
-            <p>{guide.result}</p>
+            <ul>{guide.sampleInput.map((line) => <li key={line}><GuideText text={line} /></li>)}</ul>
+            <p><GuideText text={guide.result} /></p>
             <a className="opf-guide-link" href={`/refresh/${slug}.html`}>「{example.name}」のホームページを見る <span aria-hidden="true">↗</span></a>
           </section>
 
           <section>
             <h2>公開したページをお客さまに届ける</h2>
-            <p>{guide.afterPublish}</p>
+            <p><GuideText text={guide.afterPublish} /></p>
           </section>
         </div>
 

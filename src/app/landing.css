@@ -99,6 +99,7 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
 .opf-example-guide{display:inline-block;margin-top:10px;border-bottom:1px solid var(--rule);font-size:13px;font-weight:750}
 
 .opf-guide{max-width:1120px;padding-block:clamp(18px,3.5vw,40px) clamp(38px,7vw,80px)}
+.opf-guide .phrase{display:inline-block;white-space:nowrap}
 .opf-guide-breadcrumb{display:flex;flex-wrap:wrap;gap:0 8px;margin-bottom:clamp(18px,3vw,32px);font-size:12px}
 .opf-guide-breadcrumb a,.opf-guide .opf-guide-link,.opf-guide-actions>a:last-child{text-decoration:underline;text-underline-offset:.24em}
 .opf-guide-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,5vw,67px);align-items:center}
