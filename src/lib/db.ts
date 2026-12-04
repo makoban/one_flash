@@ -15,7 +15,7 @@ import crypto from "crypto";
 // コネクションプール（遅延初期化: 環境変数未設定でもビルドを通す）
 // ---------------------------------------------------------------------------
 
-const globalForPg = globalThis as unknown as { pgPool?: Pool };
+const globalForPg = globalThis as unknown as { pgPool?: Pool; opfSchemaReady?: Promise<void> };
 
 function getPool(): Pool {
   if (globalForPg.pgPool) return globalForPg.pgPool;
@@ -166,6 +166,8 @@ export interface OpfSiteRow {
   revision_token: string | null;
   revision_token_expires_at: Date | null;
   revision_count: number;
+  stripe_checkout_id?: string | null;
+  completion_email_sent_at?: Date | null;
   created_at: Date;
   updated_at: Date;
   [key: string]: unknown;
@@ -220,6 +222,11 @@ CREATE TABLE IF NOT EXISTS opf_sites (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+ALTER TABLE opf_sites ADD COLUMN IF NOT EXISTS stripe_checkout_id TEXT;
+ALTER TABLE opf_sites ADD COLUMN IF NOT EXISTS completion_email_sent_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_opf_sites_stripe_checkout_id
+  ON opf_sites(stripe_checkout_id) WHERE stripe_checkout_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS opf_revisions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   site_id UUID NOT NULL REFERENCES opf_sites(id),
@@ -255,6 +262,12 @@ CREATE TABLE IF NOT EXISTS opf_drafts (
   metadata JSONB,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   expires_at TIMESTAMPTZ DEFAULT NOW() + INTERVAL '24 hours'
+);
+
+CREATE TABLE IF NOT EXISTS opf_billing_links (
+  token_hash TEXT PRIMARY KEY,
+  subscription_id UUID NOT NULL REFERENCES opf_subscriptions(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '15 minutes'
 );
 
 CREATE TABLE IF NOT EXISTS opf_html_backups (
@@ -294,16 +307,23 @@ CREATE INDEX IF NOT EXISTS idx_opf_error_logs_level ON opf_error_logs(level);
 
 /** opf_* テーブルが存在しなければ作成する */
 export async function ensureTablesExist(): Promise<void> {
-  await query(MIGRATION_SQL);
+  globalForPg.opfSchemaReady ??= withTransaction(async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('onepage-flash-schema'))");
+    await client.query(MIGRATION_SQL);
+  }).catch((error: unknown) => {
+    globalForPg.opfSchemaReady = undefined;
+    throw error;
+  });
+  await globalForPg.opfSchemaReady;
 }
 
 // ---------------------------------------------------------------------------
 // opf_users CRUD
 // ---------------------------------------------------------------------------
 
-export async function findOrCreateUser(email: string, stripeCustomerId?: string): Promise<OpfUserRow> {
+export async function findOrCreateUser(email: string, stripeCustomerId?: string, client?: PoolClient): Promise<OpfUserRow> {
   // UPSERT: emailが既存ならそのまま返す、なければ作成
-  const result = await query<OpfUserRow>(
+  const result = await (client ?? getPool()).query<OpfUserRow>(
     `INSERT INTO opf_users (email, stripe_customer_id)
      VALUES ($1, $2)
      ON CONFLICT (email) DO UPDATE SET
@@ -325,10 +345,11 @@ export async function createSubscription(params: {
   status: string;
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
-}): Promise<OpfSubscriptionRow> {
-  const result = await query<OpfSubscriptionRow>(
+}, client?: PoolClient): Promise<OpfSubscriptionRow> {
+  const result = await (client ?? getPool()).query<OpfSubscriptionRow>(
     `INSERT INTO opf_subscriptions (user_id, stripe_subscription_id, status, current_period_start, current_period_end)
      VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (stripe_subscription_id) DO UPDATE SET updated_at = NOW()
      RETURNING *`,
     [params.userId, params.stripeSubscriptionId, params.status, params.currentPeriodStart ?? null, params.currentPeriodEnd ?? null]
   );
@@ -478,7 +499,7 @@ export async function insertAdEvent(params: {
   gclid?: string;
   twclid?: string;
   step?: string;
-}): Promise<void> {
+}, client?: PoolClient): Promise<void> {
   // form_step イベントの場合、event_type を "form_step_N" 形式で保存
   const eventType = params.step
     ? `${params.eventType}_${params.step}`
@@ -495,7 +516,7 @@ export async function insertAdEvent(params: {
     utmContent = utmContent ? `${utmContent}|${clickIdText}` : clickIdText;
   }
 
-  await query(
+  await (client ?? getPool()).query(
     `INSERT INTO opf_ad_events (event_type, user_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, session_id, page_url, referrer, user_agent)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [

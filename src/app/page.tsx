@@ -41,8 +41,9 @@ const EXAMPLES = [
 const FAQ = [
   ["文章がまだまとまっていなくても作れますか？", "はい。メニュー、価格、営業時間など、伝えたいことを箇条書きで入力してください。読み手が探しやすいよう、内容ごとに区切ってホームページに配置します。"],
   ["予約や問い合わせのリンクを載せられますか？", "はい。入力した予約先のURLや電話番号、メールアドレスを掲載できます。お店で既に使っている予約サービスへの案内にも使えます。"],
-  ["料金はいつ発生しますか？", "プレビューの作成と確認は無料です。公開を申し込んだときに初期制作費がかかり、月額利用料は初月無料期間の終了後に発生します。"],
-  ["どのように公開されますか？", "1ページのホームページを専用URLで公開します。公開URLはメールでお知らせします。"],
+  ["料金はいつ発生しますか？", "プレビューの作成は無料です。公開を申し込んだときに初期制作費3,980円（税込）をカードでお支払いください。月額480円（税込）は30日間の無料期間後に発生します。"],
+  ["どのように公開されますか？", "カード決済を確認後、専用URLでホームページを自動公開します。公開URLは完了画面とメールで確認できます。"],
+  ["お支払い方法の変更や解約はできますか？", "はい。契約管理からメールで本人確認のうえ、Stripeでお手続きできます。解約を予約すると、現在の契約期間の終了まで公開されます。"],
 ];
 
 const jsonLd = {
@@ -104,7 +105,7 @@ export default function HomePage() {
               <p className="opf-lead"><span className="opf-keep">メニューも、営業時間も、</span><span className="opf-keep">はじめての方への案内も。</span></p>
               <p className="opf-lead opf-lead-continuation"><span className="opf-keep">6つの質問から、</span><span className="opf-keep">お店のホームページを</span><span className="opf-keep">1ページに仕立てます。</span></p>
               <div className="opf-actions"><a className="opf-btn opf-primary" href="/create" onClick={handleCtaClick}>無料でプレビューを作る <span aria-hidden="true">↗</span></a><a className="opf-text-link" href="#examples">仕上がりを見る <span aria-hidden="true">↓</span></a></div>
-              <p className="opf-preview-note">お支払いは公開のお申し込み時</p>
+              <p className="opf-preview-note"><span className="opf-keep">カード決済後、</span><span className="opf-keep">ホームページを自動公開</span></p>
             </div>
             <figure className="opf-showcase">
               <a href="/refresh/flower.html" className="opf-work-link" aria-label="花と枝 こよりの制作例を開く">
@@ -135,13 +136,13 @@ export default function HomePage() {
             <ol className="opf-steps">
               <li><h3>お店の情報を入力</h3><p>屋号、キャッチコピー、サービス内容、問い合わせ先、好みの雰囲気、メールアドレスを入力します。</p></li>
               <li><h3>無料プレビューで確認</h3><p>文章・構成・イメージ画像が組み合わさったページを、パソコンとスマートフォンの表示で確認できます。</p></li>
-              <li><h3>気に入ったら公開</h3><p>仕上がりを確認してからお申し込み。発行されたURLで、お店のホームページを案内できます。</p></li>
+              <li><h3>カードで支払い、そのまま公開</h3><p>仕上がりを確認して申し込むと、Stripeのカード決済に進めます。お支払いの確認後、公開URLを画面とメールでお知らせします。</p></li>
             </ol>
           </div>
         </section>
         <section className="opf-section opf-price" id="pricing" aria-labelledby="opf-price-heading">
           <div className="opf-shell opf-price-grid">
-            <div><h2 id="opf-price-heading"><span className="opf-keep">仕上がりを見て、</span><span className="opf-keep">公開を決める。</span></h2><p className="opf-section-copy">プレビューの作成と確認は無料です。</p></div>
+            <div><h2 id="opf-price-heading"><span className="opf-keep">仕上がりを見て、</span><span className="opf-keep">公開を決める。</span></h2><p className="opf-section-copy">プレビューは無料です。月額利用料は30日間の無料期間後に自動更新されます。お支払い方法の変更や解約は契約管理からお手続きできます。</p></div>
             <div className="opf-price-table">
               <dl><div><dt>初期制作費</dt><dd><span className="opf-amount">3,980<small>円</small></span><span>税込</span></dd></div><div><dt>月額利用料</dt><dd><span className="opf-amount">480<small>円</small></span><span>税込・初月無料</span></dd></div></dl>
               <a className="opf-btn opf-primary" href="/create" onClick={handleCtaClick}>無料でプレビューを作る <span aria-hidden="true">↗</span></a>
@@ -152,7 +153,7 @@ export default function HomePage() {
           <div className="opf-shell opf-faq-grid"><h2 id="opf-faq-heading">よくある質問</h2><div>{FAQ.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></div>
         </section>
       </main>
-      <footer className="opf-footer"><div className="opf-shell"><a className="opf-logo" href="#top">OnePage-Flash</a><nav aria-label="サイト情報"><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシーポリシー</a><a href="/legal/tokushoho">特定商取引法に基づく表記</a></nav><small>株式会社バンテックス</small></div></footer>
+      <footer className="opf-footer"><div className="opf-shell"><a className="opf-logo" href="#top">OnePage-Flash</a><nav aria-label="サイト情報"><a href="/manage">ご契約の管理</a><a href="/legal/terms">利用規約</a><a href="/legal/privacy">プライバシーポリシー</a><a href="/legal/tokushoho">特定商取引法に基づく表記</a></nav><small>株式会社バンテックス</small></div></footer>
     </div>
   );
 }

@@ -1,100 +1,47 @@
-/**
- * API Route: POST /api/create-checkout-session
- *
- * Stripe Checkout セッション（サブスクリプション）を作成する。
- *
- * フロー:
- *   1. フロントエンドからフォームデータ + 生成済みHTMLを受け取る
- *   2. HTMLをR2のドラフト領域に一時保存
- *   3. Stripe Checkout Session (mode: subscription) を作成
- *   4. チェックアウトURLを返す
- *   5. 決済完了後は Webhook (stripe/route.ts) がドラフトを本公開する
- *
- * 料金体系:
- *   - 初期制作費 ¥3,980（税込・一回のみ・初回請求に含む）
- *   - 月額利用料 ¥480/月（税込・毎月自動課金・初月無料）
- */
-
+import { env } from "node:process";
 import { NextRequest, NextResponse } from "next/server";
 import { stripe, INITIAL_FEE, MONTHLY_FEE, CURRENCY } from "@/lib/stripe";
 import { ONEPAGE_FLASH_CHECKOUT_APP } from "@/lib/stripe-checkout-ownership.mjs";
-import { uploadDraftHTML } from "@/lib/r2";
-import type { SiteFormData } from "@/lib/site-form";
+import { ensureTablesExist, query } from "@/lib/db";
+import { checkoutDetails, checkoutDraftId, CHECKOUT_VERSION } from "@/lib/checkout-details";
+import { verifyCheckoutProof } from "@/lib/checkout-proof";
 import { notifyCustomerError } from "@/lib/slack";
-import crypto from "crypto";
-
-// ---------------------------------------------------------------------------
-// 型定義
-// ---------------------------------------------------------------------------
-
-interface CreateCheckoutRequestBody {
-  formData: SiteFormData;
-  html: string;
-  utm?: {
-    utm_source?: string;
-    utm_medium?: string;
-    utm_campaign?: string;
-    utm_content?: string;
-    utm_term?: string;
-    gclid?: string;
-    twclid?: string;
-  };
-  sessionId?: string;
-}
-
-// ---------------------------------------------------------------------------
-// ハンドラー
-// ---------------------------------------------------------------------------
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  let formData: SiteFormData | undefined;
+  const value: unknown = await request.json().catch(() => null);
+  if (!value || typeof value !== "object") {
+    return NextResponse.json({ error: "内容を読み込めませんでした。プレビュー画面からもう一度お試しください。" }, { status: 400 });
+  }
+  const { formData, html, utm, sessionId, attemptId, checkoutProof } = value as Record<string, unknown>;
+  const details = checkoutDetails(formData, utm, sessionId);
+  if (!details || typeof html !== "string" || html.trim().length === 0 || Buffer.byteLength(html) > 2_000_000) {
+    return NextResponse.json({ error: "入力内容を確認して、プレビューからもう一度お試しください。" }, { status: 400 });
+  }
+  const input = details.formData;
+  if (!verifyCheckoutProof(input, html, checkoutProof)) {
+    return NextResponse.json({ error: "プレビューの有効期限が切れました。入力を保ったまま、もう一度プレビューを作ってください。" }, { status: 409 });
+  }
   try {
-    const body = (await request.json()) as CreateCheckoutRequestBody;
-    formData = body.formData;
-    const { html, utm, sessionId } = body;
-
-    // --- バリデーション ---
-    if (!html || typeof html !== "string") {
-      return NextResponse.json({ error: "html is required" }, { status: 400 });
-    }
-
-    const validationError = validateFormData(formData);
-    if (validationError) {
-      return NextResponse.json({ error: validationError }, { status: 400 });
-    }
-
-    // --- HTML をドラフトとして R2 に一時保存 ---
-    const draftId = crypto.randomUUID();
-    await uploadDraftHTML(draftId, html);
-    console.log(`[create-checkout-session] Draft saved: ${draftId}`);
-
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
-    // --- Stripe Checkout セッション作成（サブスクリプション） ---
+    await ensureTablesExist();
+    const draftId = checkoutDraftId(details, html, attemptId);
+    await query(`INSERT INTO opf_drafts (draft_id, html, metadata, expires_at)
+      VALUES ($1, $2, $3, NOW() + INTERVAL '7 days') ON CONFLICT (draft_id) DO NOTHING`, [draftId, html, details]);
+    const appUrl = env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
-        // 初期制作費（一回のみ・初回請求に含む）
         {
           price_data: {
             currency: CURRENCY,
-            product_data: {
-              name: "OnePage-Flash 初期制作費",
-              description: `「${formData.siteName}」のホームページ制作`,
-            },
+            product_data: { name: "OnePage-Flash 初期制作費", description: `「${input.siteName}」のホームページ制作` },
             unit_amount: INITIAL_FEE,
           },
           quantity: 1,
         },
-        // 月額利用料（毎月自動課金）
         {
           price_data: {
             currency: CURRENCY,
-            product_data: {
-              name: "OnePage-Flash 月額利用料",
-              description: "ホームページ公開・維持費",
-            },
+            product_data: { name: "OnePage-Flash 月額利用料", description: "ホームページ公開・維持費" },
             unit_amount: MONTHLY_FEE,
             recurring: { interval: "month" },
           },
@@ -102,64 +49,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         },
       ],
       mode: "subscription",
-      subscription_data: {
-        trial_period_days: 30,
-        metadata: {
-          app: ONEPAGE_FLASH_CHECKOUT_APP,
-        },
-      },
+      subscription_data: { trial_period_days: 30, metadata: { app: ONEPAGE_FLASH_CHECKOUT_APP } },
       success_url: `${appUrl}/complete?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/create`,
-      customer_email: formData.email || undefined,
-      metadata: {
-        app: ONEPAGE_FLASH_CHECKOUT_APP,
-        draftId,
-        subdomain: formData.subdomain,
-        siteName: formData.siteName,
-        email: formData.email,
-        colorTheme: formData.colorTheme,
-        catchphrase: formData.catchphrase,
-        contactInfo: formData.contactInfo,
-        description: formData.description.substring(0, 500),
-        ...(utm?.utm_source && { utm_source: utm.utm_source }),
-        ...(utm?.utm_medium && { utm_medium: utm.utm_medium }),
-        ...(utm?.utm_campaign && { utm_campaign: utm.utm_campaign }),
-        ...(utm?.utm_content && { utm_content: utm.utm_content }),
-        ...(utm?.utm_term && { utm_term: utm.utm_term }),
-        ...(utm?.gclid && { gclid: utm.gclid }),
-        ...(utm?.twclid && { twclid: utm.twclid }),
-        ...(sessionId && { session_id: sessionId }),
-      },
-    });
-
-    console.log(`[create-checkout-session] Session created: ${session.id}`);
-    return NextResponse.json({ url: session.url }, { status: 200 });
+      cancel_url: `${appUrl}/create?checkout=cancelled`,
+      customer_email: input.email,
+      metadata: { app: ONEPAGE_FLASH_CHECKOUT_APP, checkoutVersion: CHECKOUT_VERSION, draftId },
+      locale: "ja",
+    }, { idempotencyKey: `oneflash-checkout-${draftId}` });
+    const current = await stripe.checkout.sessions.retrieve(session.id);
+    if (current.status === "complete") return NextResponse.json({ url: `${appUrl}/complete?session_id=${current.id}` });
+    if (current.status !== "open" || !current.url) {
+      return NextResponse.json({ error: "この決済ページは終了しました。プレビューから新しい決済を開始してください。" }, { status: 409 });
+    }
+    return NextResponse.json({ url: current.url });
   } catch (error: unknown) {
     console.error("[create-checkout-session] Error:", error);
     await notifyCustomerError("create-checkout-session", "Checkout作成失敗", {
-      siteName: formData?.siteName,
-      subdomain: formData?.subdomain,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    const message =
-      error instanceof Error ? error.message : "Internal server error";
-    return NextResponse.json({ error: message }, { status: 500 });
+      siteName: input.siteName, error: error instanceof Error ? error.message : String(error),
+    }).catch(() => undefined);
+    return NextResponse.json({ error: "決済ページを開けませんでした。入力を保ったまま、もう一度お試しください。" }, { status: 503 });
   }
-}
-
-// ---------------------------------------------------------------------------
-// バリデーション関数
-// ---------------------------------------------------------------------------
-
-function validateFormData(formData: SiteFormData | undefined): string | null {
-  if (!formData) return "formData is required";
-  if (!formData.siteName || formData.siteName.trim().length === 0) return "siteName is required";
-  if (!formData.subdomain || formData.subdomain.trim().length === 0) return "subdomain is required";
-  if (!formData.email || formData.email.trim().length === 0) return "email is required";
-  if (!formData.catchphrase || formData.catchphrase.trim().length === 0) return "catchphrase is required";
-  if (!formData.description || formData.description.trim().length === 0) return "description is required";
-  if (!formData.contactInfo || formData.contactInfo.trim().length === 0) return "contactInfo is required";
-  const VALID_THEMES = ["clean-light", "royal-navy", "bloom-pink", "soft-blossom", "sunset-cafe", "dark-dining", "trust-blue", "modern-minimal", "pop-school", "blueprint", "free-wave", "executive"];
-  if (!VALID_THEMES.includes(formData.colorTheme)) return "Invalid colorTheme";
-  return null;
 }
