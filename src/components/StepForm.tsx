@@ -14,6 +14,7 @@
 
 import { useState } from "react";
 import ProgressBar from "@/components/ProgressBar";
+import { SITE_THEMES } from "@/lib/site-themes";
 import type { SiteFormData } from "@/lib/site-form";
 
 // ---------------------------------------------------------------------------
@@ -24,21 +25,20 @@ const COLOR_THEMES: Array<{
   value: SiteFormData["colorTheme"];
   label: string;
   description: string;
-  colors: string[];
   recommend: string;
 }> = [
-  { value: "clean-light", label: "クリーンライト", description: "白基調の清潔感あるデザイン", colors: ["#ffffff", "#6366f1", "#f3f4f6"], recommend: "クリニック・薬局・歯科・整体院" },
-  { value: "royal-navy", label: "ロイヤルネイビー", description: "紺×ゴールドの格式高いデザイン", colors: ["#0c1524", "#c9a96e", "#1a3a5c"], recommend: "病院・弁護士・税理士・コンサル" },
-  { value: "bloom-pink", label: "ブルームピンク", description: "華やかで目を引くグラデーション", colors: ["#7c3aed", "#ec4899", "#f59e0b"], recommend: "ネイルサロン・エステ・フラワーショップ" },
-  { value: "soft-blossom", label: "ソフトブロッサム", description: "やさしいピンクのナチュラルデザイン", colors: ["#ffffff", "#ec4899", "#fce7f3"], recommend: "美容室・リラクゼーション・ヨガ教室" },
-  { value: "sunset-cafe", label: "サンセットカフェ", description: "温かみのあるオレンジ系グラデーション", colors: ["#ea580c", "#f59e0b", "#fbbf24"], recommend: "カフェ・ベーカリー・雑貨屋・パン教室" },
-  { value: "dark-dining", label: "ダークダイニング", description: "高級感のあるダーク×ゴールド", colors: ["#0c1524", "#c9a96e", "#16213e"], recommend: "レストラン・バー・寿司屋・焼肉店" },
-  { value: "trust-blue", label: "トラストブルー", description: "知性と信頼を伝えるストライプ装飾", colors: ["#0c1524", "#c9a96e", "#1a3a5c"], recommend: "弁護士・司法書士・会計事務所" },
-  { value: "modern-minimal", label: "モダンミニマル", description: "無駄のないシャープな白基調デザイン", colors: ["#ffffff", "#374151", "#f1f5f9"], recommend: "税理士・行政書士・社労士・FP" },
-  { value: "pop-school", label: "ポップスクール", description: "楽しさが伝わるカラフルデザイン", colors: ["#2563eb", "#7c3aed", "#ec4899"], recommend: "英会話教室・学習塾・ピアノ教室・ダンス教室" },
-  { value: "blueprint", label: "ブループリント", description: "設計図モチーフの堅実なデザイン", colors: ["#ffffff", "#374151", "#f3f4f6"], recommend: "工務店・リフォーム・建築設計・不動産" },
-  { value: "free-wave", label: "フリーウェーブ", description: "自由で個性的なウェーブデザイン", colors: ["#7c3aed", "#ec4899", "#f59e0b"], recommend: "デザイナー・フリーランス・写真家・ハンドメイド" },
-  { value: "executive", label: "エグゼクティブ", description: "洗練されたプレミアムデザイン", colors: ["#0c1524", "#c9a96e", "#1a3a5c"], recommend: "コンサルタント・経営者・士業全般・IT企業" },
+  { value: "clean-light", label: "クリーンライト", description: "白基調の清潔感あるデザイン", recommend: "クリニック・薬局・歯科・整体院" },
+  { value: "royal-navy", label: "ロイヤルネイビー", description: "紺×ゴールドの格式高いデザイン", recommend: "病院・弁護士・税理士・コンサル" },
+  { value: "bloom-pink", label: "ブルームピンク", description: "華やかで目を引くグラデーション", recommend: "ネイルサロン・エステ・フラワーショップ" },
+  { value: "soft-blossom", label: "ソフトブロッサム", description: "やさしいピンクのナチュラルデザイン", recommend: "美容室・リラクゼーション・ヨガ教室" },
+  { value: "sunset-cafe", label: "サンセットカフェ", description: "温かみのあるオレンジ系グラデーション", recommend: "カフェ・ベーカリー・雑貨屋・パン教室" },
+  { value: "dark-dining", label: "ダークダイニング", description: "高級感のあるダーク×ゴールド", recommend: "レストラン・バー・寿司屋・焼肉店" },
+  { value: "trust-blue", label: "トラストブルー", description: "知性と信頼を伝えるストライプ装飾", recommend: "弁護士・司法書士・会計事務所" },
+  { value: "modern-minimal", label: "モダンミニマル", description: "無駄のないシャープな白基調デザイン", recommend: "税理士・行政書士・社労士・FP" },
+  { value: "pop-school", label: "ポップスクール", description: "楽しさが伝わるカラフルデザイン", recommend: "英会話教室・学習塾・ピアノ教室・ダンス教室" },
+  { value: "blueprint", label: "ブループリント", description: "設計図モチーフの堅実なデザイン", recommend: "工務店・リフォーム・建築設計・不動産" },
+  { value: "free-wave", label: "フリーウェーブ", description: "自由で個性的なウェーブデザイン", recommend: "デザイナー・フリーランス・写真家・ハンドメイド" },
+  { value: "executive", label: "エグゼクティブ", description: "洗練されたプレミアムデザイン", recommend: "コンサルタント・経営者・士業全般・IT企業" },
 ];
 
 const TOTAL_STEPS = 3;
@@ -390,6 +390,7 @@ function Step2({ selectedTheme, onChange }: Step2Props) {
 
       <div className="grid grid-cols-2 gap-3">
         {COLOR_THEMES.map((theme) => {
+          const { surface, accent, wash } = SITE_THEMES[theme.value];
           const isSelected = selectedTheme === theme.value;
           return (
             <button
@@ -403,7 +404,7 @@ function Step2({ selectedTheme, onChange }: Step2Props) {
               }`}
             >
               <div className="flex gap-1.5 mb-2">
-                {theme.colors.map((color, i) => (
+                {[surface, accent, wash].map((color, i) => (
                   <span
                     key={i}
                     className="w-4 h-4 rounded-full border border-gray-200 inline-block"

@@ -2,19 +2,13 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+The app shows the maintenance notice by default. For local preview or QA, bind the development server to loopback and run:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+ONEFLASH_ACCEPTING_NEW_SITES=true npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This enables the landing page, samples and new site flow at [localhost:3000](http://localhost:3000). The public Render service stays in maintenance until `ONEFLASH_ACCEPTING_NEW_SITES` is set to `true` and deployed. The pause applies to new site generation and checkout initiation. Issued orders, published sites and existing customer tools remain available.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
