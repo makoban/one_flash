@@ -98,22 +98,18 @@ export default function HomePage() {
       </header>
       <main>
         <section className="opf-hero" aria-labelledby="opf-title" id="hero">
-          <div className="opf-shell opf-hero-grid">
-            <div className="opf-hero-copy">
-              <p className="opf-overline">お店・小さな事業のホームページ制作</p>
-              <h1 id="opf-title"><span className="opf-keep">あなたのお店の</span><span className="opf-keep">いいところが、</span><span className="opf-keep opf-highlight">きちんと伝わる。</span></h1>
-              <p className="opf-lead"><span className="opf-keep">メニューも、営業時間も、</span><span className="opf-keep">はじめての方への案内も。</span></p>
-              <p className="opf-lead opf-lead-continuation"><span className="opf-keep">6つの質問から、</span><span className="opf-keep">お店のホームページを</span><span className="opf-keep">1ページに仕立てます。</span></p>
-              <div className="opf-actions"><a className="opf-btn opf-primary" href="/create" onClick={handleCtaClick}>無料でプレビューを作る <span aria-hidden="true">↗</span></a><a className="opf-text-link" href="#examples">仕上がりを見る <span aria-hidden="true">↓</span></a></div>
-              <p className="opf-preview-note"><span className="opf-keep">カード決済後、</span><span className="opf-keep">ホームページを自動公開</span></p>
+          <h1 className="sr-only" id="opf-title">お店のHP、つくろう。OnePage-Flash</h1>
+          <p className="sr-only">写真も、文章も、AIで。初期3,980円（税込）。月額480円（税込）、初月無料。6つの質問で無料プレビューを作成できます。</p>
+          <div className="opf-hero-shell">
+            <picture className="opf-poster">
+              <source media="(max-width: 699px)" srcSet="/refresh/hero-impact-mobile-600.webp 600w, /refresh/hero-impact-mobile-960.webp 960w" sizes="calc(100vw - 24px)" width="960" height="1280" />
+              <img src="/refresh/hero-impact-desktop-1440.webp" srcSet="/refresh/hero-impact-desktop-900.webp 900w, /refresh/hero-impact-desktop-1440.webp 1440w" sizes="(max-width: 1352px) calc(100vw - 32px), 1320px" width="1440" height="811" alt="花店『花と枝 こより』のホームページ制作例を載せたOnePage-Flashのチラシ" fetchPriority="high" decoding="async" />
+            </picture>
+            <div className="opf-hero-actions">
+              <a className="opf-btn opf-hero-primary" href="/create" onClick={handleCtaClick}>無料でプレビューを作る <span aria-hidden="true">↗</span></a>
+              <a className="opf-text-link" href="#examples">仕上がりを見る <span aria-hidden="true">↓</span></a>
+              <p className="opf-hero-note"><span className="opf-keep">仕上がりを確認してから決済。</span><span className="opf-keep">そのまま自動公開できます。</span></p>
             </div>
-            <figure className="opf-showcase">
-              <a href="/refresh/flower.html" className="opf-work-link" aria-label="花と枝 こよりの制作例を開く">
-                <span className="opf-desktop"><span className="opf-window" aria-hidden="true"><i></i><i></i><i></i></span><picture><source media="(max-width: 699px)" srcSet="/refresh/flower-preview-540.webp"/><img src="/refresh/flower-preview-1120.webp" width="1120" height="680" alt="花店のホームページのパソコン表示" fetchPriority="high"/></picture></span>
-                <span className="opf-phone"><img src="/refresh/flower-preview-phone.webp" width="288" height="520" alt="同じホームページのスマートフォン表示"/></span>
-              </a>
-              <figcaption>制作例 <span className="opf-keep">花と枝 こより</span></figcaption>
-            </figure>
           </div>
         </section>
         <section className="opf-section" id="examples" aria-labelledby="opf-examples-heading">

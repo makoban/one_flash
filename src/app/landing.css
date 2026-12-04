@@ -19,27 +19,16 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
 .opf-btn{display:inline-flex;align-items:center;justify-content:center;gap:.65em;min-height:46px;padding:.68em 1em;border:1px solid currentColor;font-weight:750;font-size:14px;line-height:1.3;white-space:nowrap}
 .opf-btn:hover{background:#d4e392;color:var(--deep);border-color:#d4e392}
 .opf-nav-btn{min-height:38px}
-.opf-hero{padding-block:clamp(28px,6vw,102px);background:var(--deep);color:var(--canvas)}
-.opf-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:center;gap:clamp(26px,4.6vw,74px)}
-.opf-hero-copy,.opf-showcase{min-width:0}
-.opf-overline{font-size:1rem;letter-spacing:.055em;font-weight:700;color:var(--lime)}
-.opf-hero h1{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;font-size:4rem;font-weight:700;line-height:1.25;letter-spacing:0;margin-block:clamp(16px,2.4vw,34px) clamp(17px,2vw,24px);text-wrap:balance}
-.opf-hero h1 .opf-keep{display:block;width:fit-content;max-width:100%}
-.opf-highlight{color:var(--lime)}
-.opf-lead{font-size:1.1rem;line-height:1.7}
-.opf-actions{display:flex;align-items:center;gap:12px clamp(14px,2vw,28px);flex-wrap:wrap;margin-top:clamp(19px,2.5vw,38px)}
+.opf-hero{background:#ffd21d;color:#1a2b22;padding:12px 0 17px}
+.opf-hero-shell{width:min(calc(100% - 32px),1320px);margin-inline:auto;min-width:0}
+.opf-poster{display:block}
+.opf-poster img{display:block;width:auto;height:auto;max-width:100%;max-height:min(68svh,690px);margin-inline:auto;box-shadow:0 7px 20px #744e0b26}
+.opf-hero-actions{display:flex;align-items:center;justify-content:center;gap:8px 21px;flex-wrap:wrap;padding-top:13px}
+.opf-landing .opf-hero-primary{background:#18291f;color:#fff9e9;border-color:#18291f;min-height:49px;padding-inline:20px;font-size:1rem;}
+.opf-landing .opf-hero-primary:hover{background:#334d3c;border-color:#334d3c}
 .opf-primary{background:var(--lime);color:var(--deep)!important;border-color:var(--lime);font-size:1rem;min-height:52px}
-.opf-text-link{font-size:14px;white-space:nowrap}
-.opf-hero .opf-preview-note{font-size:12px;margin-top:10px;color:#e4eadf}
-.opf-showcase{margin:0;width:100%;padding-bottom:2px}
-.opf-work-link{position:relative;display:block;padding:0 10% 6% 0}
-.opf-desktop{display:block;overflow:hidden;border-radius:8px;background:#eef0e3;border:1px solid #e3e9d6}
-.opf-window{display:flex;gap:4px;align-items:center;padding:8px 10px;background:#e1e8d5}
-.opf-window i{width:5px;height:5px;border-radius:50%;background:#617260}
-.opf-desktop img{display:block;width:100%;height:auto;aspect-ratio:1120/680;object-fit:cover}
-.opf-phone{position:absolute;right:0;bottom:0;z-index:1;width:28%;overflow:hidden;border:clamp(3px,.55vw,6px) solid #1e2622;border-radius:clamp(7px,1.2vw,20px);background:#fff;box-shadow:0 12px 23px #0b1d1569}
-.opf-phone img{display:block;width:100%;height:auto;aspect-ratio:288/520;object-fit:cover}
-.opf-showcase figcaption{font-size:12px;color:#e4eadf;margin-top:10px}
+.opf-text-link{font-size:14px;font-weight:700;white-space:nowrap}
+.opf-hero-note{font-size:13px;line-height:1.55;}
 .opf-section{padding-block:clamp(40px,7.3vw,110px)}
 .opf-section h2{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif;font-size:3.4rem;font-weight:700;line-height:1.24;letter-spacing:0}
 .opf-section-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:clamp(18px,3vw,42px)}
@@ -76,15 +65,19 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
 .opf-footer>.opf-shell{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;padding-block:23px}
 .opf-footer nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;}
 .opf-footer nav a,.opf-footer small{white-space:nowrap}
-@media(max-width:1199px){.opf-hero h1{font-size:3.1rem;}.opf-section h2{font-size:2.5rem;}.opf-example h3{font-size:1.45rem;}}
-@media(max-width:1079px){.opf-hero h1{font-size:2.75rem;}.opf-example h3{font-size:1.35rem;}}
-@media(max-width:900px){.opf-section h2{font-size:2.3rem;}.opf-menu{gap:16px}.opf-hero-grid{gap:24px}.opf-hero h1{font-size:2.125rem;}}
+@media(max-width:1199px){.opf-section h2{font-size:2.5rem;}.opf-example h3{font-size:1.45rem;}}
+@media(max-width:1079px){.opf-example h3{font-size:1.35rem;}}
+@media(max-width:900px){.opf-section h2{font-size:2.3rem;}.opf-menu{gap:16px}}
 @media(max-width:699px){
   .opf-nav{gap:8px}.opf-menu{display:none}.opf-nav-btn{font-size:12px;}.opf-mark{width:23px;height:23px}.opf-mark i{top:8px;left:5px}.opf-mark i+i{top:13px;left:7px}
-  .opf-hero-grid,.opf-steps-grid,.opf-price-grid,.opf-faq-grid{grid-template-columns:minmax(0,1fr)}
-  .opf-hero h1{font-size:2.125rem;}
-  .opf-overline,.opf-primary{font-size:.875rem;}.opf-lead{font-size:.9375rem;}.opf-section h2{font-size:1.9rem;}.opf-steps h3{font-size:1.2rem;}
-  .opf-showcase{width:min(100%,480px);margin-inline:auto}
+  .opf-hero{padding:8px 0 14px}
+  .opf-hero-shell{width:min(calc(100% - 24px),520px)}
+  .opf-poster img{max-height:min(64svh,640px)}
+  .opf-hero-actions{gap:7px 16px;padding-top:10px;text-align:center}
+  .opf-landing .opf-hero-primary{min-height:46px;padding-inline:14px;font-size:.9rem;}
+  .opf-hero-note{width:100%;font-size:12px;}
+  .opf-steps-grid,.opf-price-grid,.opf-faq-grid{grid-template-columns:minmax(0,1fr)}
+  .opf-primary{font-size:.875rem;}.opf-section h2{font-size:1.9rem;}.opf-steps h3{font-size:1.2rem;}
   .opf-section-intro{display:block}.opf-section-intro p{margin-top:10px}
   .opf-examples{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
   .opf-example h3{white-space:nowrap;font-size:1.125rem;line-height:1.2;margin-top:4px}
