@@ -36,6 +36,12 @@ function getPool(): Pool {
     connectionTimeoutMillis: 10_000,
   });
 
+  // A disconnected idle client is evicted by pg. Handle its error so the
+  // next request can reconnect without restarting the server.
+  pool.on("error", () => {
+    console.warn("OnePage Flash: an idle PostgreSQL connection was lost");
+  });
+
   globalForPg.pgPool = pool;
   return pool;
 }
