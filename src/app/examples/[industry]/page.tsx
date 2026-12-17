@@ -33,7 +33,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return publicPageMetadata(
     `/examples/${slug}`,
     `${guide.title}｜${BRAND}`,
-    guide.introduction,
+    guide.searchDescription ?? guide.introduction,
     {
       url: `/refresh/${slug}-studio-1200.webp`,
       width: 1200,
