@@ -5,6 +5,7 @@ interface IndustryGuide {
   label: string;
   title: string;
   introduction: string;
+  searchDescription?: string;
   checklist: { title: string; detail: string }[];
   sampleInput: string[];
   result: string;
@@ -50,6 +51,7 @@ export const industryGuides: Record<IndustrySlug, IndustryGuide> = {
     label: "工務店・リフォーム",
     title: "工務店・リフォームのホームページ制作例",
     introduction: "引き受けられる工事、対応地域、相談から見積もりまでの手順を1ページにまとめます。部分改修や造作家具を頼みたい人が、自分の相談に合うか確認できる工務店の作例です。",
+    searchDescription: "工務店・リフォーム会社のホームページ作成例。施工内容、対応地域、見積もりまでの流れを1ページで案内。OnePage-Flashなら6つの質問から無料でプレビューを作れます。",
     checklist: [
       { title: "得意な施工と工事の範囲", detail: "「リフォーム一式」のような表現に加え、台所収納、床の張り替え、造作家具など、引き受けている工事を具体的に書きます。" },
       { title: "対応地域と見積もりまでの流れ", detail: "訪問できる市区町村、現地調査の方法、相談から見積もりへ進む順序を案内します。出張費や調査費がかかる場合は条件も添えます。" },
