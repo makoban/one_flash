@@ -32,7 +32,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const guide = industryGuides[slug];
   return publicPageMetadata(
     `/examples/${slug}`,
-    `${guide.title}｜${BRAND}`,
+    `${guide.searchTitle ?? guide.title}｜${BRAND}`,
     guide.searchDescription ?? guide.introduction,
     {
       url: `/refresh/${slug}-studio-1200.webp`,
@@ -112,6 +112,24 @@ export default async function IndustryExample(props: Props) {
             <p><GuideText text={guide.result} /></p>
             <a className="opf-guide-link" href={`/refresh/${slug}.html`}>「{example.name}」のホームページを見る <span aria-hidden="true">↗</span></a>
           </section>
+
+          {guide.caseStudy && (
+            <section>
+              <h2>{guide.caseStudy.title}</h2>
+              <p><GuideText text={guide.caseStudy.introduction} /></p>
+              <dl className="opf-guide-checklist">
+                {guide.caseStudy.points.map(({ title, detail }) => (
+                  <div key={title}><dt>{title}</dt><dd><GuideText text={detail} /></dd></div>
+                ))}
+              </dl>
+              <div className="opf-guide-sample opf-guide-case">
+                <h3>記入例（架空の工事）</h3>
+                <ul>{guide.caseStudy.sample.map((line) => <li key={line}><GuideText text={line} /></li>)}</ul>
+                <p><GuideText text={guide.caseStudy.note} /></p>
+                <PreviewLink className="opf-guide-link">無料プレビューで試す <span aria-hidden="true">↗</span></PreviewLink>
+              </div>
+            </section>
+          )}
 
           <section>
             <h2>公開したページをお客さまに届ける</h2>

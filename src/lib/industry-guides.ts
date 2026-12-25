@@ -5,10 +5,20 @@ interface IndustryGuide {
   label: string;
   title: string;
   introduction: string;
+  searchTitle?: string;
   searchDescription?: string;
+  /** 本文を最後に更新した日（YYYY-MM-DD）。サイトマップの lastmod に載る */
+  updated: string;
   checklist: { title: string; detail: string }[];
   sampleInput: string[];
   result: string;
+  caseStudy?: {
+    title: string;
+    introduction: string;
+    points: { title: string; detail: string }[];
+    sample: string[];
+    note: string;
+  };
   afterPublish: string;
 }
 
@@ -17,6 +27,7 @@ export const industryGuides: Record<IndustrySlug, IndustryGuide> = {
     label: "飲食店・カフェ",
     title: "飲食店・カフェのホームページ制作例",
     introduction: "メニューの価格、営業日、席を予約できる条件を1ページにまとめます。初めて来店する人が、食べたいものを見つけて、開いている時間に迷わず来られるページの作例です。",
+    updated: "2026-12-05",
     checklist: [
       { title: "定番メニューと提供時間", detail: "看板メニューは商品名、価格、味や量の目安をセットに。モーニングやランチは、提供する曜日と時間も書き添えます。" },
       { title: "営業時間・定休日・アクセス", detail: "平日と土日祝で時間が変わる場合は両方を掲載。駅の出口や駐輪場など、地図だけでは分かりにくい情報も役立ちます。" },
@@ -34,6 +45,7 @@ export const industryGuides: Record<IndustrySlug, IndustryGuide> = {
     label: "花店",
     title: "花屋・フラワーショップのホームページ制作例",
     introduction: "花束の予算、注文の締切、配達エリアを1ページで案内します。贈りたい日から逆算して、注文できる内容と連絡先を確認できる花店の作例です。",
+    updated: "2026-12-05",
     checklist: [
       { title: "商品ごとの価格の目安", detail: "花束、アレンジメント、店舗装花など、注文の種類で分けます。予算や季節で内容が変わる商品は、最低価格と相談できる項目を添えます。" },
       { title: "店頭受け取りと配達の条件", detail: "締切を受け取り方法ごとに書きます。配達ができる地域、最低注文金額、定休日も合わせて載せると判断しやすくなります。" },
@@ -51,7 +63,9 @@ export const industryGuides: Record<IndustrySlug, IndustryGuide> = {
     label: "工務店・リフォーム",
     title: "工務店・リフォームのホームページ制作例",
     introduction: "引き受けられる工事、対応地域、相談から見積もりまでの手順を1ページにまとめます。部分改修や造作家具を頼みたい人が、自分の相談に合うか確認できる工務店の作例です。",
-    searchDescription: "工務店・リフォーム会社のホームページ作成例。施工内容、対応地域、見積もりまでの流れを1ページで案内。OnePage-Flashなら6つの質問から無料でプレビューを作れます。",
+    searchTitle: "工務店・リフォームのホームページ制作例と施工事例の書き方",
+    searchDescription: "工務店・リフォーム会社のホームページ作成例と、施工事例の書き方を記入例つきで紹介。工事の内容、期間、費用の目安、対応地域を1ページにまとめられます。OnePage-Flashなら6つの質問から無料でプレビューを作れます。",
+    updated: "2026-12-25",
     checklist: [
       { title: "得意な施工と工事の範囲", detail: "「リフォーム一式」のような表現に加え、台所収納、床の張り替え、造作家具など、引き受けている工事を具体的に書きます。" },
       { title: "対応地域と見積もりまでの流れ", detail: "訪問できる市区町村、現地調査の方法、相談から見積もりへ進む順序を案内します。出張費や調査費がかかる場合は条件も添えます。" },
@@ -63,6 +77,20 @@ export const industryGuides: Record<IndustrySlug, IndustryGuide> = {
       "相談、現地調査、見積もり、工事の日程調整の順に進める。",
     ],
     result: "「水脈木工と住まい」の作例では、部分改修とオーダー家具を分けて掲載。対応地域、見積もりまでの手順、相談時にあると便利な資料もひと目で確認できます。",
+    caseStudy: {
+      title: "施工事例の書き方と記入例",
+      introduction: "施工事例は、1件を2〜3文にまとめます。相談を考えている人が自分の家に近い工事を見つけられるように、次の3点を揃えます。",
+      points: [
+        { title: "施工箇所と相談のきっかけ", detail: "「台所の収納が足りない」「和室の畳が傷んできた」など、お客さまの困りごとを書きます。戸建てかマンションか、築年数も添えると条件を比べられます。" },
+        { title: "工事の内容と期間", detail: "取り替えたもの、使った材料、かかった日数を書きます。住みながら進めた工事は、その点も書き添えます。" },
+        { title: "費用の目安", detail: "「30万円台」のように幅で示し、税込か税別か、含まれる工事の範囲を明記します。建物の状態で金額が変わることも伝えます。" },
+      ],
+      sample: [
+        "台所の壁面収納｜食器棚が入らないマンションの台所に、壁の幅に合わせて造作。製作に3週間、取り付けは1日。費用は取り付けまで含めて税込30万円台。",
+        "和室の床｜築40年の戸建てで傷んだ畳を外し、6畳を杉の床板に張り替え。住みながら2日で完了。費用は畳の処分を含めて税込20万円台。",
+      ],
+      note: "「工事名｜内容」の形でフォームに入力すると、工事名と説明を分けて表示します。施工前後の写真をInstagramやブログに載せている場合は、そのURLを問い合わせ先に加えると、ページからリンクできます。",
+    },
     afterPublish: "紹介客に送るメッセージや名刺のQRコードから、同じページを案内できます。実際の施工写真を紹介する場合は、イメージ画像と区別し、施工箇所や工事内容を添えると伝わります。",
   },
 };
