@@ -22,7 +22,8 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
 .opf-hero{background:#ffd21d;color:#1a2b22;padding:12px 0 17px}
 .opf-hero-shell{width:min(calc(100% - 32px),1320px);margin-inline:auto;min-width:0}
 .opf-poster{display:block}
-.opf-poster img{display:block;width:auto;height:auto;max-width:100%;max-height:min(68svh,690px);margin-inline:auto;box-shadow:0 7px 20px #744e0b26}
+/* 幅を先に決め、画像が届く前から高さを確保する（width:autoでは高さ0になり、下のボタンが動く） */
+.opf-poster img{display:block;width:min(100%,min(68svh,690px)*1440/811);height:auto;max-width:100%;margin-inline:auto;box-shadow:0 7px 20px #744e0b26}
 .opf-hero-actions{display:flex;align-items:center;justify-content:center;gap:8px 21px;flex-wrap:wrap;padding-top:13px}
 .opf-landing .opf-hero-primary{background:#18291f;color:#fff9e9;border-color:#18291f;min-height:49px;padding-inline:20px;font-size:1rem;}
 .opf-landing .opf-hero-primary:hover{background:#334d3c;border-color:#334d3c}
@@ -72,7 +73,7 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
   .opf-nav{gap:8px}.opf-menu{display:none}.opf-nav-btn{font-size:12px;}.opf-mark{width:23px;height:23px}.opf-mark i{top:8px;left:5px}.opf-mark i+i{top:13px;left:7px}
   .opf-hero{padding:8px 0 14px}
   .opf-hero-shell{width:min(calc(100% - 24px),520px)}
-  .opf-poster img{max-height:min(64svh,640px)}
+  .opf-poster img{width:min(100%,min(64svh,640px)*960/1280)}
   .opf-hero-actions{gap:7px 16px;padding-top:10px;text-align:center}
   .opf-landing .opf-hero-primary{min-height:46px;padding-inline:14px;font-size:.9rem;}
   .opf-hero-note{width:100%;font-size:12px;}
