@@ -14,3 +14,10 @@ test("links every sample page to the free preview and its guide without touching
     assert.ok(html.indexOf("opf-sample-bar\"") > html.indexOf("</main>") && html.trimEnd().endsWith("</body></html>"), slug);
   }
 });
+
+test("explains that the sample contacts are fictional, only after one is pressed", () => {
+  const html = addPreviewBar(page, "flower");
+  assert.match(html, /<div role="status"><p class="shell opf-sample-note" hidden>/);
+  assert.ok(html.includes(`closest('main a:not([href^="#"])')`));
+  assert.ok(html.indexOf('class="shell opf-sample-note"') < html.indexOf('document.querySelector(".opf-sample-note")'));
+});
