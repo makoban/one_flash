@@ -32,7 +32,8 @@ interface PreviewSectionProps {
   html: string;
   formData: SiteFormData;
   regenerationsLeft: number;
-  onRegenerate: (updatedData: SiteFormData, instruction: string) => void;
+  /** false を返すと失敗として扱い、入力した修正指示を元に戻す */
+  onRegenerate: (updatedData: SiteFormData, instruction: string) => Promise<boolean | void>;
   onPublish: () => void;
   isRegenerating: boolean;
   isPublishing?: boolean;
@@ -103,10 +104,12 @@ export default function PreviewSection({
     editData.colorTheme !== formData.colorTheme ||
     instruction.trim().length > 0;
 
-  function handleRegenerate() {
-    onRegenerate(editData, instruction.trim());
+  async function handleRegenerate(): Promise<void> {
     setEditingField(null);
     setInstruction("");
+    if ((await onRegenerate(editData, instruction.trim())) === false) {
+      setInstruction((typedWhileWaiting) => typedWhileWaiting || instruction);
+    }
   }
 
   return (
@@ -142,6 +145,11 @@ export default function PreviewSection({
             </div>
           </div>
 
+          {/* 画像に重ねると左上の屋号を隠すため、枠の外に置く */}
+          <p className="mb-2 text-center text-xs font-medium text-gray-500">
+            {activeTab === "pc" ? "PC版" : "スマホ版"}の表示
+          </p>
+
           {/* 画像表示エリア */}
           <div
             className={`relative bg-gray-50 rounded-xl border border-gray-200 shadow-md overflow-hidden ${
@@ -165,12 +173,6 @@ export default function PreviewSection({
                 <PreviewFrame html={html} />
               </div>
             )}
-
-            <div className="absolute top-3 left-3">
-              <span className="text-[10px] font-semibold text-white bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                {activeTab === "pc" ? "PC版" : "スマホ版"}
-              </span>
-            </div>
           </div>
 
           {/* 公開ボタン（プレビュー下） */}
@@ -269,7 +271,7 @@ export default function PreviewSection({
               {/* 再生成ボタン */}
               <button
                 type="button"
-                onClick={handleRegenerate}
+                onClick={() => { void handleRegenerate(); }}
                 disabled={isRegenerating || regenerationsLeft <= 0}
                 className={`w-full mt-4 py-3.5 px-4 rounded-xl font-bold text-sm transition-all ${
                   hasChanges && !isRegenerating && regenerationsLeft > 0
