@@ -197,9 +197,9 @@ function CreatePage() {
     }
   }
 
-  // --- 再生成処理（編集データ + 追加指示を受け取る） ---
-  async function handleRegenerate(updatedData: SiteFormData, instruction: string): Promise<void> {
-    if (regenerationsLeft <= 0) return;
+  // --- 再生成処理（編集データ + 追加指示を受け取り、成功したかを返す） ---
+  async function handleRegenerate(updatedData: SiteFormData, instruction: string): Promise<boolean> {
+    if (regenerationsLeft <= 0) return false;
     setError(null);
     setIsRegenerating(true);
     setFormData(updatedData);
@@ -221,6 +221,7 @@ function CreatePage() {
         return [...prev, entry];
       });
       setCurrentHistoryIndex((prev) => prev + 1);
+      return true;
     } catch (err: unknown) {
       setError(
         toUserFacingErrorMessage(
@@ -228,6 +229,7 @@ function CreatePage() {
           "通信が不安定で再生成結果を読み込めませんでした。もう一度お試しください。"
         )
       );
+      return false;
     } finally {
       releaseWakeLock();
       setIsRegenerating(false);
@@ -420,10 +422,26 @@ function CreatePage() {
         </p>
       </div>
 
-      {/* エラーメッセージ */}
+      {/* エラーメッセージ。プレビューは縦に長いため、下のボタンを押した位置でも読めるよう画面の上端に残す */}
       {error && (
-        <div className="max-w-2xl mx-auto mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
-          <p className="text-sm text-red-600">{error}</p>
+        <div
+          role="alert"
+          className={`max-w-2xl mx-auto p-4 bg-red-50 border border-red-200 rounded-xl ${
+            pageState === "preview" ? `fixed inset-x-4 z-40 shadow-lg ${adminMode ? "top-12" : "top-3"}` : "mb-6"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-red-600">{error}</p>
+            {pageState === "preview" && (
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="-my-2 -mr-2 shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                閉じる
+              </button>
+            )}
+          </div>
           {pageState === "form" && formData && (
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-red-500">
