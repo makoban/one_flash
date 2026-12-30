@@ -18,6 +18,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SITE_THEMES } from "@/lib/site-themes";
 import type { SiteFormData } from "@/lib/site-form";
+import { readFormDraft, saveFormDraft } from "@/lib/form-draft";
 import { trackEvent } from "@/lib/utm";
 
 // ---------------------------------------------------------------------------
@@ -132,8 +133,13 @@ export default function CardStepForm({
   initialData = null,
 }: CardStepFormProps) {
   const totalSteps = isAdmin ? 5 : TOTAL_STEPS;
-  const [currentStep, setCurrentStep] = useState(() => (initialData ? totalSteps : 1));
-  const [formData, setFormData] = useState<SiteFormData>(() => getInitialFormData(initialData));
+  // 途中まで答えた内容。管理者モードは別のお客さまの入力が混ざらないよう、残さない
+  const [draft, setDraft] = useState(() =>
+    isAdmin || initialData ? null : readFormDraft(INITIAL_FORM_DATA, Object.keys(SITE_THEMES), totalSteps)
+  );
+  const [startedOver, setStartedOver] = useState(false);
+  const [currentStep, setCurrentStep] = useState(() => (initialData ? totalSteps : draft?.step ?? 1));
+  const [formData, setFormData] = useState<SiteFormData>(() => getInitialFormData(initialData ?? draft?.formData));
   const [errors, setErrors] = useState<FormErrors>({});
   const [moderating, setModerating] = useState(false);
   const [moderationError, setModerationError] = useState<string | null>(null);
@@ -148,6 +154,27 @@ export default function CardStepForm({
     }, 80);
     return () => clearTimeout(timer);
   }, [currentStep]);
+
+  // 入力と移動のたびに残す
+  useEffect(() => {
+    if (!isAdmin) saveFormDraft({ step: currentStep, formData });
+  }, [isAdmin, currentStep, formData]);
+
+  // --- 残っていた入力を空にする / 元に戻す ---
+  function handleStartOver(): void {
+    if (!draft) return;
+    setErrors({});
+    setModerationError(null);
+    if (startedOver) {
+      setFormData(draft.formData);
+      setCurrentStep(draft.step);
+    } else {
+      setDraft({ step: currentStep, formData });
+      setFormData(INITIAL_FORM_DATA);
+      setCurrentStep(1);
+    }
+    setStartedOver(!startedOver);
+  }
 
   // --- フォームフィールド更新 ---
   const [interacted, setInteracted] = useState(false);
@@ -289,6 +316,21 @@ export default function CardStepForm({
             style={{ width: `${progressPercent}%` }}
           />
         </div>
+        {draft && currentStep === (startedOver ? 1 : draft.step) && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-xs text-[#4c5a53]">
+            <p role="status">
+              {startedOver ? "入力を空にしました。" : "前回の入力が残っています。続きから入力できます。"}
+            </p>
+            <button
+              type="button"
+              onClick={handleStartOver}
+              disabled={isSubmitting || moderating}
+              className="py-3 font-semibold text-[#365443] underline underline-offset-2 hover:text-[#21392f] disabled:opacity-50"
+            >
+              {startedOver ? "元に戻す" : "最初から入力する"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* カード本体 */}
