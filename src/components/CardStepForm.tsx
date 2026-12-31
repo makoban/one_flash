@@ -180,6 +180,7 @@ export default function CardStepForm({
   const [interacted, setInteracted] = useState(false);
   function handleChange(field: keyof SiteFormData, value: string): void {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setModerationError(null);
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
@@ -278,6 +279,7 @@ export default function CardStepForm({
 
   function handleBack(): void {
     setErrors({});
+    setModerationError(null);
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   }
 
@@ -405,9 +407,9 @@ export default function CardStepForm({
 
         {/* モデレーションエラー */}
         {moderationError && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div role="alert" className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm text-red-700">{moderationError}</p>
-            <p className="text-xs text-red-500 mt-1">内容を修正して「戻る」から該当箇所を直してください。</p>
+            <p className="text-xs text-red-500 mt-1">この欄の内容を直して、もう一度「次へ」を押してください。</p>
           </div>
         )}
 
@@ -463,6 +465,9 @@ export default function CardStepForm({
   );
 }
 
+// 各質問の入力欄は、指で操作する端末では文字を16px（text-base）にする。
+// iPhoneは16px未満の欄をタップすると画面を拡大するため。マウス操作では14pxのまま。
+
 // ---------------------------------------------------------------------------
 // Step 1: 屋号・事業名
 // ---------------------------------------------------------------------------
@@ -491,7 +496,7 @@ function StepSiteName({ guide, value, error, onChange, inputRef }: StepSiteNameP
         onChange={(e) => onChange(e.target.value)}
         placeholder="例: 山田太郎整体院"
         maxLength={100}
-        className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+        className={`w-full px-4 py-3 rounded-xl border text-base pointer-fine:text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
           error ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-indigo-400"
         }`}
       />
@@ -535,7 +540,7 @@ function StepCatchphrase({ guide, value, error, onChange, inputRef }: StepCatchp
         onChange={(e) => onChange(e.target.value)}
         placeholder="例: 10年以上の実績。つらい痛みを根本から改善します"
         maxLength={200}
-        className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+        className={`w-full px-4 py-3 rounded-xl border text-base pointer-fine:text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
           error ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-indigo-400"
         }`}
       />
@@ -578,7 +583,7 @@ function StepDescription({ guide, value, error, onChange, textareaRef }: StepDes
         onChange={(e) => onChange(e.target.value)}
         placeholder="例: 当院は2010年開業。腰痛・肩こりを専門とした整体院です。施術は完全予約制で、1回60分のていねいなカウンセリングと施術を行います..."
         rows={5}
-        className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none ${
+        className={`w-full px-4 py-3 rounded-xl border text-base pointer-fine:text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none ${
           error ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-indigo-400"
         }`}
       />
@@ -617,7 +622,7 @@ function StepContact({ guide, value, error, onChange, textareaRef }: StepContact
         onChange={(e) => onChange(e.target.value)}
         placeholder={`例: 電話: 03-1234-5678\nメール: info@example.com\n予約サイト: https://example.com/reserve\n住所: 東京都渋谷区〇〇1-2-3`}
         rows={4}
-        className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none ${
+        className={`w-full px-4 py-3 rounded-xl border text-base pointer-fine:text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none ${
           error ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-indigo-400"
         }`}
       />
@@ -730,7 +735,7 @@ function StepEmail({
         value={email}
         onChange={(e) => onEmailChange(e.target.value)}
         placeholder="info@example.com"
-        className={`w-full px-4 py-3 rounded-xl border text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+        className={`w-full px-4 py-3 rounded-xl border text-base pointer-fine:text-sm text-gray-900 bg-white transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
           emailError ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-indigo-400"
         }`}
       />
