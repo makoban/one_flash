@@ -245,7 +245,7 @@ export default function PreviewSection({
                 placeholder={"例:\n・もっとシンプルにしてほしい\n・キャッチコピーをもっと目立たせて\n・連絡先セクションを大きく\n・全体的にもっと高級感を出して\n・アイコンを増やして華やかに"}
                 rows={6}
                 maxLength={500}
-                className="w-full px-4 py-3 text-sm text-gray-900 bg-white border-2 border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 resize-none placeholder:text-gray-400 shadow-inner"
+                className="w-full px-4 py-3 text-base pointer-fine:text-sm text-gray-900 bg-white border-2 border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 resize-none placeholder:text-gray-400 shadow-inner"
               />
               <div className="flex justify-between mt-1.5">
                 <p className="text-[10px] text-indigo-400 font-medium">
@@ -260,7 +260,7 @@ export default function PreviewSection({
                 <select
                   value={editData.colorTheme}
                   onChange={(e) => setEditData((prev) => ({ ...prev, colorTheme: e.target.value as SiteFormData["colorTheme"] }))}
-                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-white text-gray-600 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full py-2 px-3 rounded-lg text-base pointer-fine:text-xs font-medium bg-white text-gray-600 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {Object.entries(THEME_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
@@ -414,7 +414,7 @@ function EditableField({
             onBlur={onEndEdit}
             autoFocus
             rows={3}
-            className="w-full px-3 py-2 text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+            className="w-full px-3 py-2 text-base pointer-fine:text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
           />
         ) : (
           <input
@@ -423,7 +423,7 @@ function EditableField({
             onChange={(e) => onChange(e.target.value)}
             onBlur={onEndEdit}
             autoFocus
-            className="w-full px-3 py-2 text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="w-full px-3 py-2 text-base pointer-fine:text-sm text-gray-900 bg-[#eef0e6] border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
           />
         )}
       </div>
