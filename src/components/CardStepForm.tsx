@@ -447,7 +447,7 @@ export default function CardStepForm({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="flex-1 py-3 px-6 bg-[#21392f] text-white rounded-xl font-bold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex-1 py-3 px-4 bg-[#21392f] text-white rounded-xl font-bold text-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center gap-2">
