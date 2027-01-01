@@ -30,6 +30,8 @@ export interface GenerationJob {
   result?: GenerationResult;
   error?: string;
   retryable?: boolean;
+  /** 入力内容の確認で断った。同じ内容で再試行しても通らない */
+  rejected?: boolean;
   createdAt: number;
   finishedAt?: number;
 }
@@ -79,6 +81,7 @@ export function startGenerationJob(formData: SiteFormData, instruction?: string)
         // モデレーション却下: 日本語メッセージをそのまま見せる。リトライ不要。
         job.error = error.message;
         job.retryable = false;
+        job.rejected = true;
       } else {
         const retryable = isRetryableGenerationError(error);
         if (!retryable) {

@@ -19,6 +19,7 @@ import type { SiteFormData } from "@/lib/site-form";
 import { trackEvent, trackXPixelEvent, getUtmParams, getSessionId } from "@/lib/utm";
 import {
   generateSiteHtml,
+  InputRejectedError,
   MAX_GENERATE_REQUEST_ATTEMPTS,
   type GenerationProgress,
 } from "@/lib/generateClient";
@@ -117,6 +118,8 @@ function CreatePage() {
   const [formData, setFormData] = useState<SiteFormData | null>(null);
   const [previewData, setPreviewData] = useState<PreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 入力内容の確認で断られた理由。直す項目へ進めるよう、フォーム側で案内する
+  const [rejection, setRejection] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [regenerationsLeft, setRegenerationsLeft] = useState(MAX_REGENERATIONS);
@@ -145,6 +148,7 @@ function CreatePage() {
   // --- フォーム送信処理 ---
   async function handleFormSubmit(data: SiteFormData): Promise<void> {
     setError(null);
+    setRejection(null);
     setFormData(data);
     setIsSubmitting(true);
     setPageState("generating");
@@ -183,14 +187,20 @@ function CreatePage() {
       await sleep(COMPLETION_FLASH_MS);
       setPageState("preview");
     } catch (err: unknown) {
-      setError(
-        toUserFacingErrorMessage(
-          err,
-          "通信が不安定で生成結果を読み込めませんでした。入力内容は保持されていますので、同じ内容で再試行してください。"
-        )
-      );
+      if (err instanceof InputRejectedError) {
+        setRejection(err.message);
+      } else {
+        setError(
+          toUserFacingErrorMessage(
+            err,
+            "通信が不安定で生成結果を読み込めませんでした。入力内容は保持されていますので、同じ内容で再試行してください。"
+          )
+        );
+      }
       setGenerationCompleted(false);
       setPageState("form");
+      // 案内はフォームの上に出る。生成ボタンを押した位置のままだと上端が切れるため、先頭へ戻す
+      window.scrollTo(0, 0);
     } finally {
       releaseWakeLock();
       setIsSubmitting(false);
@@ -224,10 +234,12 @@ function CreatePage() {
       return true;
     } catch (err: unknown) {
       setError(
-        toUserFacingErrorMessage(
-          err,
-          "通信が不安定で再生成結果を読み込めませんでした。もう一度お試しください。"
-        )
+        err instanceof InputRejectedError
+          ? `${err.message}（「入力内容を直接編集」で該当する項目を直してから、もう一度再生成してください）`
+          : toUserFacingErrorMessage(
+              err,
+              "通信が不安定で再生成結果を読み込めませんでした。もう一度お試しください。"
+            )
       );
       return false;
     } finally {
@@ -468,6 +480,7 @@ function CreatePage() {
           onFirstInteraction={trackFormStart}
           isAdmin={adminMode}
           initialData={formData}
+          rejection={rejection}
         />
       )}
 

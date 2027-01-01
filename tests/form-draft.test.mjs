@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseFormDraft } from "../src/lib/form-draft.ts";
+import { parseFormDraft, reachableStep } from "../src/lib/form-draft.ts";
 
 const initial = { siteName: "", catchphrase: "", description: "", contactInfo: "", colorTheme: "clean-light", email: "", subdomain: "" };
 const themes = ["clean-light", "sunset-cafe"];
@@ -24,4 +24,11 @@ test("starts empty when the saved draft is missing, broken or blank", () => {
 test("ignores unknown fields, wrong types and themes that no longer exist", () => {
   const draft = parse({ step: 4, formData: { ...answers, contactInfo: 5, colorTheme: "retired", subdomain: "site-old", extra: "x" } });
   assert.deepEqual(draft, { step: 4, formData: { ...initial, siteName: answers.siteName, catchphrase: answers.catchphrase, description: answers.description } });
+});
+
+test("opens the answer to fix without skipping a question left blank", () => {
+  const filled = { ...initial, ...answers };
+  assert.deepEqual([1, 2, 3, 4].map((step) => reachableStep(step, filled, 6)), [1, 2, 3, 4]);
+  assert.equal(reachableStep(4, { ...filled, catchphrase: " " }, 6), 2);
+  assert.equal(reachableStep(6, filled, 5), 5);
 });

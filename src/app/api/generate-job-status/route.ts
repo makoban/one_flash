@@ -8,7 +8,7 @@
  * Response:
  *   pending  → { status: "pending" }
  *   complete → { status: "complete", html, warnings }
- *   error    → { status: "error", error, retryable }
+ *   error    → { status: "error", error, retryable, rejected }（rejected は入力内容の確認で断った場合）
  *   不明なID → 404 { error }（サーバー再起動等。クライアントはリトライ扱い）
  */
 
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (job.status === "error") {
     return NextResponse.json(
-      { status: "error", error: job.error, retryable: job.retryable ?? false },
+      { status: "error", error: job.error, retryable: job.retryable ?? false, rejected: job.rejected ?? false },
       { headers: { "Cache-Control": "no-store" } }
     );
   }

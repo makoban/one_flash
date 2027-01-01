@@ -6,12 +6,18 @@ import type { SiteFormData } from "./site-form";
  */
 const DRAFT_KEY = "oneflash-form-draft";
 
-/** 質問の順番。未回答の質問より先へは再開させない */
+/** 質問の順番 */
 const requiredAnswers = ["siteName", "catchphrase", "description", "contactInfo"] as const;
 
 export interface FormDraft {
   step: number;
   formData: SiteFormData;
+}
+
+/** 未回答の質問より先へは進めない範囲で、開く質問を決める */
+export function reachableStep(step: number, data: SiteFormData, totalSteps: number): number {
+  const unanswered = requiredAnswers.findIndex((field) => !data[field].trim());
+  return Math.min(Math.max(step, 1), unanswered === -1 ? totalSteps : unanswered + 1);
 }
 
 const hasAnswer = (data: SiteFormData) => [...requiredAnswers, "email" as const].some((field) => data[field].trim());
@@ -29,9 +35,7 @@ export function parseFormDraft(raw: string | null, initial: SiteFormData, themes
     const theme = saved.formData.colorTheme;
     if (typeof theme === "string" && themes.includes(theme)) formData.colorTheme = theme as SiteFormData["colorTheme"];
     if (!hasAnswer(formData)) return null;
-    const unanswered = requiredAnswers.findIndex((field) => !formData[field].trim());
-    const furthest = unanswered === -1 ? totalSteps : unanswered + 1;
-    return { step: Math.min(Math.max(saved.step as number, 1), furthest), formData };
+    return { step: reachableStep(saved.step as number, formData, totalSteps), formData };
   } catch {
     return null;
   }
