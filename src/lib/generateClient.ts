@@ -40,10 +40,13 @@ const RETRY_MESSAGE = "AI生成サービスが混み合っているため、自�
 const FINAL_MESSAGE =
   "AI生成サービスが混み合っています。入力内容は保持されていますので、少し時間を置いて再試行してください。";
 
+/** 入力内容の確認で断られた失敗。同じ内容では通らないため、再試行ではなく直す項目を案内する */
+export class InputRejectedError extends Error {}
+
 type AttemptOutcome =
   | { kind: "success"; result: GenerateHtmlResult }
   | { kind: "retryable"; message?: string }
-  | { kind: "fatal"; message: string }
+  | { kind: "fatal"; message: string; rejected?: boolean }
   | { kind: "unsupported" };
 
 /**
@@ -75,7 +78,7 @@ export async function generateSiteHtml(
       return generateSiteHtmlLegacy(formData, instruction, onProgress);
     }
     if (outcome.kind === "fatal") {
-      throw new Error(outcome.message);
+      throw outcome.rejected ? new InputRejectedError(outcome.message) : new Error(outcome.message);
     }
 
     lastMessage = outcome.message ?? lastMessage;
@@ -152,6 +155,7 @@ async function runJobAttempt(
           warnings?: unknown;
           error?: unknown;
           retryable?: unknown;
+          rejected?: unknown;
         }>(statusResponse);
 
         if (payload?.status === "complete" && typeof payload.html === "string" && payload.html.trim()) {
@@ -165,7 +169,7 @@ async function runJobAttempt(
           if (payload.retryable) {
             return { kind: "retryable", message };
           }
-          return { kind: "fatal", message: message ?? FINAL_MESSAGE };
+          return { kind: "fatal", message: message ?? FINAL_MESSAGE, rejected: payload.rejected === true };
         }
         // pending もしくは壊れたJSON → 次のポーリングへ
       }
@@ -222,6 +226,9 @@ async function generateSiteHtmlLegacy(
         };
       } else {
         generateErrorData = await readErrorResponse(response);
+        if (response.status === 422) {
+          throw new InputRejectedError(generateErrorData.error ?? FINAL_MESSAGE);
+        }
         if (!isRetryableGenerateError(response.status, generateErrorData)) {
           break;
         }

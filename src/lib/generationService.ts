@@ -138,7 +138,7 @@ export async function runGeneration(
   ]);
 
   if (!moderation.isSafe) {
-    throw new GenerationRejectedError(`コンテンツモデレーション: ${moderation.reason}`, 422);
+    throw new GenerationRejectedError(`入力内容の確認で、生成を止めました。理由: ${moderation.reason}`, 422);
   }
 
   // Generate the cover once per request, after moderation approves the content.

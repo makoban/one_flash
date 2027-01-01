@@ -18,7 +18,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SITE_THEMES } from "@/lib/site-themes";
 import type { SiteFormData } from "@/lib/site-form";
-import { readFormDraft, saveFormDraft } from "@/lib/form-draft";
+import { reachableStep, readFormDraft, saveFormDraft } from "@/lib/form-draft";
 import { trackEvent } from "@/lib/utm";
 
 // ---------------------------------------------------------------------------
@@ -99,9 +99,22 @@ interface CardStepFormProps {
   onFirstInteraction?: () => void;
   isAdmin?: boolean;
   initialData?: SiteFormData | null;
+  /** 生成前の確認で断られた理由 */
+  rejection?: string | null;
 }
 
 type FormErrors = Partial<Record<keyof SiteFormData, string>>;
+
+// 生成前の確認の対象。屋号と問い合わせ先は、ここで初めて確認される
+const REVIEWED_ANSWERS = [
+  { step: 1, label: "屋号・事業名" },
+  { step: 2, label: "キャッチコピー" },
+  { step: 3, label: "伝えたいこと" },
+  { step: 4, label: "問い合わせ先" },
+];
+
+// 1項目の文字数の上限（生成APIと同じ）
+const MAX_ANSWER_LENGTH = 8000;
 
 // ---------------------------------------------------------------------------
 // フォームの初期値
@@ -131,6 +144,7 @@ export default function CardStepForm({
   onFirstInteraction,
   isAdmin = false,
   initialData = null,
+  rejection = null,
 }: CardStepFormProps) {
   const totalSteps = isAdmin ? 5 : TOTAL_STEPS;
   // 途中まで答えた内容。管理者モードは別のお客さまの入力が混ざらないよう、残さない
@@ -146,14 +160,23 @@ export default function CardStepForm({
 
   const firstInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
+  // 生成に失敗して戻ったときは、上の案内が隠れないよう、最初だけ入力欄へ移動しない
+  const keepNoticeInView = useRef(Boolean(initialData));
+
   // ステップ変更時にフォーカスをリセット
   useEffect(() => {
+    if (keepNoticeInView.current) {
+      keepNoticeInView.current = false;
+      return;
+    }
     // 少し遅延させてDOMが更新された後にフォーカス
     const timer = setTimeout(() => {
       firstInputRef.current?.focus();
+      // 断られた理由が上に出ている間は入力欄が下へずれるため、全体が見える位置まで動かす
+      if (rejection) firstInputRef.current?.scrollIntoView({ block: "nearest" });
     }, 80);
     return () => clearTimeout(timer);
-  }, [currentStep]);
+  }, [currentStep, rejection]);
 
   // 入力と移動のたびに残す
   useEffect(() => {
@@ -214,12 +237,16 @@ export default function CardStepForm({
       case 3:
         if (!formData.description.trim()) {
           newErrors.description = "内容を入力してください";
+        } else if (formData.description.length > MAX_ANSWER_LENGTH) {
+          newErrors.description = `${MAX_ANSWER_LENGTH}文字以内で入力してください（現在${formData.description.length}文字）`;
         }
         break;
 
       case 4:
         if (!formData.contactInfo.trim()) {
           newErrors.contactInfo = "連絡先を入力してください";
+        } else if (formData.contactInfo.length > MAX_ANSWER_LENGTH) {
+          newErrors.contactInfo = `${MAX_ANSWER_LENGTH}文字以内で入力してください（現在${formData.contactInfo.length}文字）`;
         }
         break;
 
@@ -283,6 +310,15 @@ export default function CardStepForm({
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   }
 
+  // --- 確認で断られた項目へ直接進む ---
+  function handleFix(step: number): void {
+    const target = reachableStep(step, formData, totalSteps);
+    setErrors({});
+    setModerationError(null);
+    setCurrentStep(target);
+    if (target === currentStep) firstInputRef.current?.focus();
+  }
+
   async function handleSubmit(): Promise<void> {
     if (!validateCurrentStep()) return;
     // サブドメインは自動生成
@@ -299,6 +335,28 @@ export default function CardStepForm({
 
   return (
     <div className="w-full max-w-2xl mx-auto">
+      {rejection && (
+        <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+          <p className="text-sm text-red-700">{rejection}</p>
+          <p className="mt-2 text-xs leading-relaxed text-red-700">
+            入力内容は残っています。該当する項目を選んで直し、最後の「サイトを生成する」をもう一度押してください。
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {REVIEWED_ANSWERS.map(({ step, label }) => (
+              <button
+                key={step}
+                type="button"
+                onClick={() => handleFix(step)}
+                disabled={isSubmitting || moderating}
+                className="min-h-11 rounded-lg border border-red-300 bg-white px-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* プログレスバーエリア */}
       <div className="mb-6">
         <div className="flex justify-between items-center mb-2">
