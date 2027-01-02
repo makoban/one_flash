@@ -125,6 +125,9 @@ html:has(.opf-landing),body:has(.opf-landing){overflow-x:visible;max-width:none}
 .opf-guide-actions{display:flex;align-items:flex-start;flex-direction:column;gap:10px;font-size:13px}
 .opf-guide-actions .opf-btn{max-width:100%;white-space:normal;text-align:center}
 .opf-guide-more{display:flex;flex-wrap:wrap;gap:8px 25px;margin-top:24px}
+.opf-missing{display:flex;flex-direction:column;min-height:100svh}
+.opf-missing .opf-guide{flex-grow:1}
+.opf-missing .opf-guide-intro{grid-template-columns:minmax(0,1fr)}
 @media(max-width:699px){
   .opf-summary-grid,.opf-guide-intro{grid-template-columns:minmax(0,1fr)}
   .opf-summary h1,.opf-guide h1{text-wrap:pretty}
